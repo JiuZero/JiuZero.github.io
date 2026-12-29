@@ -1,0 +1,879 @@
+  <!DOCTYPE html>
+  <html lang="zh-CN"  
+      data-theme-mode="auto"
+  >
+  <head>
+  <meta charset="utf-8">
+  
+  
+  
+  <script>window.REIMU_CONFIG = {};window.REIMU_CONFIG.clipboard_tips = {"success":{"zh-CN":"复制成功 (*^▽^*)","en":"Copy successfully (*^▽^*)"},"fail":{"zh-CN":"复制失败 (ﾟ⊿ﾟ)ﾂ","en":"Copy failed (ﾟ⊿ﾟ)ﾂ"},"copyright":{"enable":false,"count":50,"license_type":"by-nc-sa"}};window.REIMU_CONFIG.clipboard_tips.copyright.content = '本博客所有文章除特别声明外，均采用 BY-NC-SA 许可协议。转载请注明出处！';window.REIMU_CONFIG.outdate = {"enable":true,"daysAgo":180,"message":{"en":"This article was last updated on {time}. Please note that the content may no longer be applicable.","zh-CN":"本文最后更新于 {time}，请注意文中内容可能已不适用。","zh-TW":"本文最後更新於 {time}，請注意文中內容可能已不適用。","ja":"この記事は最終更新日：{time}。記載内容が現在有効でない可能性がありますのでご注意ください。","pt-BR":"Este artigo foi atualizado pela última vez em {time}. Observe que o conteúdo pode não ser mais aplicável."}};window.REIMU_CONFIG.code_block = {"expand":true};window.REIMU_CONFIG.base = 'https://jiuzero.github.io';window.REIMU_CONFIG.relative = '/';window.REIMU_CONFIG.i18n_languages = ["en"];</script>
+  <title>
+    FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排 | JiuZero&#39;s Blog
+  </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap" media="print" onload="this.media='all'">
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/regular.min.css" integrity="sha384-4qYppzjH8EiA+cGdaubu2vL7Rk8WGiqCSj7oRuP1uwtFWkfKNHD20lPfcrbQc8dU" crossorigin="anonymous">
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/solid.min.css" integrity="sha384-wbMWab3UDSPm2kvIgVOn&#x2F;d9KPTecgPU1+Nb3zoQrm&#x2F;oVu0EkPL6IaKinjbwW0rum" crossorigin="anonymous">
+
+    <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/brands.min.css" integrity="sha384-KTGeC2hIMzpeQakhsmzB9bZfhCD5xZZCgI1iZH6f/O457SxzlkzTQg/WXFNoi3ih" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v5-font-face.min.css" integrity="sha384-nJ1ThfldViXoLpJ6jlKcP2beas8BMbYq26SG9Hi8cH89bZi4RZ644v7helMCqJxd" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v4-font-face.min.css" integrity="sha384-UlkrhOIvZxJFd4MElSUp7ow6/RUeYKi/orfCZIRRiOENFuQPIAA3T3HjYfmBRhNq" crossorigin="anonymous">
+    
+<link rel="stylesheet" href="/css/loader.css">
+
+    <meta name="description" content="一、先交代问题设定FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。 这条链路有三个绕不开的约束。  仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在">
+<meta property="og:type" content="article">
+<meta property="og:title" content="FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排">
+<meta property="og:url" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/index.html">
+<meta property="og:site_name" content="JiuZero&#39;s Blog">
+<meta property="og:description" content="一、先交代问题设定FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。 这条链路有三个绕不开的约束。  仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img1.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img2.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img3.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img4.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img5.png">
+<meta property="article:published_time" content="2026-11-25T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-25T09:31:11.260Z">
+<meta property="article:author" content="JiuZero">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="固件审计">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img1.png">
+    <link rel="alternate" href="/atom.xml" title="JiuZero's Blog" type="application/atom+xml">
+    <link rel="shortcut icon" href="/images/favicon.ico">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.css" integrity="sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE" crossorigin="anonymous">
+      
+<link rel="stylesheet" href="https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.css" integrity="sha384-X7z7PUv2B67D8sPJyzDyGZSco1ADwmdI7ed4eCGtTKkClfyDFpPL9WgAn9XVr&#x2F;Io" crossorigin="anonymous">
+
+    
+<script src="https://npm.webcache.cn/pace-js@1.2.4/pace.min.js" integrity="sha384-k6YtvFUEIuEFBdrLKJ3YAUbBki333tj1CSUisai5Cswsg9wcLNaPzsTHDswp4Az8" crossorigin="anonymous"></script>
+
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@reimujs/aos@0.1.2/dist/aos.css" integrity="sha384-GMRP93c6Hkz9JVKGAuRR3nTS7M07RwPgTFenXiosjq2VbVgvdDNcz1g6Mkj8AONa" crossorigin="anonymous">
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+  <body>
+      <div id='loader'>
+    <div class="loading-left-bg loading-bg"></div>
+    <div class="loading-right-bg loading-bg"></div>
+    <div class="spinner-box">
+      <div class="loading-taichi ">
+          <img src="/images/loading.gif" alt="loading" />
+      </div>
+      <div class="loading-word">加载中...</div>
+    </div>
+  </div>
+  <script>
+    var time = null;
+    var loaderEl = document.getElementById('loader');
+    var startLoading = () => {
+      time = Date.now();
+      loaderEl.classList.remove("loading");
+    }
+    var hideLoader = () => {
+      document.body.style.overflow = 'auto';
+      loader.classList.add('loading');
+    };
+
+    var endLoading = () => {
+      if (!time) {
+        hideLoader();
+      } else {
+        if (Date.now() - time > 500) {
+          time = null;
+          hideLoader();
+        } else {
+          setTimeout(endLoading, 500 - (Date.now() - time));
+          time = null;
+        }
+      }
+    }
+    window.addEventListener('DOMContentLoaded', endLoading);
+    loaderEl.addEventListener('click', endLoading);
+  </script>
+<div id="copy-tooltip"></div>
+<div id="heatmap-tooltip"></div>
+
+
+    <div id="container">
+      <div id="wrap">
+        <div id="header-nav">
+  <nav id="main-nav" aria-label="Primary navigation">
+        <a class="main-nav-link-wrap" href="/">
+            <div class="main-nav-icon icon ">
+                  &#xf015;
+            </div>
+          <span class="main-nav-link">首页</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/archives">
+            <div class="main-nav-icon icon ">
+                  &#xf187;
+            </div>
+          <span class="main-nav-link">归档</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/about">
+            <div class="main-nav-icon icon ">
+                  &#xf007;
+            </div>
+          <span class="main-nav-link">关于</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/friend">
+            <div class="main-nav-icon icon ">
+                  &#xf500;
+            </div>
+          <span class="main-nav-link">友链</span>
+        </a>
+    <a id="main-nav-toggle" class="nav-icon" aria-label="Toggle navigation" role="button"></a>
+  </nav>
+  <nav id="sub-nav" aria-label="Secondary navigation">
+      <a id="nav-rss-link" class="nav-icon" href="/atom.xml" title="RSS 订阅" aria-label="RSS 订阅" target="_blank"></a>
+      <a id="nav-search-btn" class="nav-icon popup-trigger" title="搜索" aria-label="搜索"></a>
+  </nav>
+    <nav id="i18n-nav" aria-label="Language selection">
+      <div class="custom-dropdown">
+        <div class="select-selected" id="select-selected" role="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language menu">
+          <span id="nav-language-btn" class="nav-icon" style="padding: 0 20px 0 0"></span>
+          <span id="selected-lang">简体中文</span>
+        </div>
+        <ul class="select-items" id="select-items" role="listbox" aria-label="Languages">
+            <li data-value="zh-CN" role="option" class="selected" aria-selected="true">简体中文</li>
+            <li data-value="en" role="option" aria-selected="false">English</li>
+        </ul>
+      </div>
+      <script>
+        var selectSelected = document.getElementById("select-selected");
+        var selectedLang = document.getElementById("selected-lang");
+        var selectItems = document.getElementById("select-items");
+        var selectOptions = selectItems.querySelectorAll("li");
+
+        selectSelected.addEventListener("click", () => {
+          selectItems.classList.toggle("show");
+          var expanded = selectSelected.getAttribute("aria-expanded") === "true";
+          selectSelected.setAttribute("aria-expanded", (!expanded).toString());
+        });
+
+        selectOptions.forEach((item) => {
+          item.addEventListener("click", () => {
+            const langMap = {};
+              langMap['zh-CN'] = '/2026/11/25/FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排/';
+              langMap['en'] = '/en/2026/11/25/FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排/';
+            selectedLang.textContent = item.textContent;
+            selectItems.classList.remove("show");
+            selectOptions.forEach((option) => {
+              option.classList.remove("selected");
+            });
+            item.classList.add("selected");
+            window.location = langMap[item.dataset.value];
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          if (!event.target.closest(".custom-dropdown")) {
+            selectItems.classList.remove("show");
+            selectSelected.setAttribute("aria-expanded", "false");
+          }
+        });
+      </script>
+    </nav>
+</div>
+<header id="header" aria-label="Site header">
+        <picture>
+        </picture>
+          <img  fetchpriority="high" src="/images/banner.webp" alt="FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排">
+  <div id="header-outer">
+    <div id="header-title">
+          <span id="logo">
+            <h1 data-aos="slide-up">FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排</h1>
+          </span>
+        <h2 id="subtitle-wrap" data-aos="slide-down">
+        </h2>
+    </div>
+  </div>
+</header>
+
+        <div id="content" aria-label="Page content"  class="sidebar-right" >
+          <aside id="sidebar" aria-label="Sidebar">
+  <div class="sidebar-wrapper-container sticky">
+  <div class="sidebar-wrapper">
+    <div class="sidebar-wrap" data-aos="fade-up">
+          <div class="sidebar-toc-sidebar"><h3 class="toc-title">文章目录</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">一、先交代问题设定</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">二、仿真策略应由任务编排，而不是写死在代码里</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">三、仿真级别归属只认执行行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">四、上下文越限应在网关压缩</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">五、回合异常应先自救</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">六、门阀逻辑 YAML 化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">7.</span> <span class="toc-text">七、AI 可以撤回误报，但不能推翻人工确认</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">8.</span> <span class="toc-text">八、结语</span></a></li></ol>
+</div>
+</div>
+          <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>文章</div>
+    <div class="sidebar-state-number">87</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>分类</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>标签</div>
+    <div class="sidebar-state-number">17</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/" aria-label="首页"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">首页</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/archives" aria-label="归档"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">归档</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/about" aria-label="关于"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">关于</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/friend" aria-label="友链"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">友链</div>
+      </div>
+</div>
+</div>
+          <div class="sidebar-btn-wrapper" style="position:static">
+            <div class="sidebar-toc-btn current"></div>
+            <div class="sidebar-common-btn"></div>
+          </div>
+    </div>
+  </div>
+  <div class="sidebar-widget">
+  </div>
+  </div>
+</aside>
+
+          <section id="main" aria-label="Main content"><article id="post-FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排" class="h-entry article" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-inner" data-aos="fade-up">
+    <div class="article-meta">
+      <div class="article-date">
+  <span class="article-date-link icon-calendar" data-aos="zoom-in">
+    <time datetime="2026-11-25T08:00:00.000Z" itemprop="datePublished">2026-11-25</time>
+    <time style="display: none;" id="post-update-time">2026-11-25</time>
+  </span>
+    <span class="article-date-link icon-calendar-plus" data-aos="zoom-in">
+      <time datetime="2026-11-25T09:31:11.260Z" itemprop="dateModified">2026-11-25</time>
+    </span>
+</div>
+
+    </div>
+    
+    <div class="hr-line"></div>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+        <div class="warning custom-block" id="outdate-blockquote" style="display: none;">
+          <p class="custom-block-title">WARNING</p>
+          <p></p>
+        </div>
+        <h2><span id="一-先交代问题设定">一、先交代问题设定</span></h2><p>FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。</p>
+<p>这条链路有三个绕不开的约束。</p>
+<ul>
+<li>仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在报告里写了什么。</li>
+<li>长时间运行的模型会话会遇到上下文上限和回合异常，平台必须能裁剪、重试或恢复，而不是直接暂停任务。</li>
+<li>审计判定不能全部散落在 Go 代码里，不同项目、不同交付口径需要可配置的门阀，同时又不能把校验逻辑改坏。</li>
+</ul>
+<p>下面六项设计分别对应这些约束，代码位置按包名标注。</p>
+<h2><span id="二-仿真策略应由任务编排而不是写死在代码里">二、仿真策略应由任务编排，而不是写死在代码里</span></h2><p>固件仿真的路线选择本身是一个约束优化问题。整机仿真能拿到最完整的运行上下文，但部分固件缺少可启动内核或初始化脚本；单服务仿真更容易起，却只覆盖一个进程；函数级仿真成本最低，可信度也最低。若平台把整机、单服务、单函数写死成一条固定降级链，所有任务就只能接受同一种取舍，遇到特殊固件时要么反复失败，要么使用不符合策略的级别。</p>
+<p>平台把这条链抽象成任务级 <code>EmulationPolicy</code>。<code>Levels</code> 的顺序就是优先级，用户可以调整顺序或移除不参与的级别；两个开关是硬约束，跳级必须留下更高级别的失败证据，网络服务类漏洞必须经过 127.0.0.1 的运行时请求验证。策略随任务落库，启动后锁定，模板也能携带同一套策略，避免模板任务和手工任务使用两套口径。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/platform/model.go:486</span></span><br><span class="line"><span class="keyword">type</span> EmulationPolicy <span class="keyword">struct</span> &#123;</span><br><span class="line">    Levels             []<span class="type">string</span> <span class="string">`json:&quot;levels&quot;`</span> <span class="comment">// 顺序即优先级</span></span><br><span class="line">    FallbackNeedsProof <span class="type">bool</span>     <span class="string">`json:&quot;fallbackNeedsProof&quot;`</span></span><br><span class="line">    RequireHTTPVerify  <span class="type">bool</span>     <span class="string">`json:&quot;requireHttpVerify&quot;`</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/platform/model.go:533</span></span><br><span class="line"><span class="comment">// 指针区分「没传」与「显式关闭」，避免 bool 零值吞掉前端开关</span></span><br><span class="line"><span class="keyword">type</span> EmulationPolicyInput <span class="keyword">struct</span> &#123;</span><br><span class="line">    Levels             []<span class="type">string</span> <span class="string">`json:&quot;levels&quot;`</span></span><br><span class="line">    FallbackNeedsProof *<span class="type">bool</span>    <span class="string">`json:&quot;fallbackNeedsProof&quot;`</span></span><br><span class="line">    RequireHTTPVerify  *<span class="type">bool</span>    <span class="string">`json:&quot;requireHttpVerify&quot;`</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里有一个容易被忽略的工程细节。前端开关是 bool，Go 解码时零值就是 false，如果直接用 <code>bool</code> 接收，用户没传和用户显式关闭就分不出来；所以外部输入用指针，nil 按平台默认开启，false 才是真的关闭。</p>
+<p>策略也不是让用户随便放宽标准。<code>validateFullSystemFirst</code> 会把实际使用的级别和策略白名单比对，跳级时检查前序级别有没有执行或失败痕迹，没有留证就拒收。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/emulation.go:550</span></span><br><span class="line"><span class="keyword">for</span> _, level := <span class="keyword">range</span> policy.Levels &#123;</span><br><span class="line">    <span class="keyword">if</span> level == used &#123;</span><br><span class="line">        <span class="keyword">break</span></span><br><span class="line">    &#125;</span><br><span class="line">    attempted := attempts[level]</span><br><span class="line">    <span class="keyword">if</span> !attempted &amp;&amp; !fallbackProofPresent(finding, level, workspace, finding.Evidence) &#123;</span><br><span class="line">        <span class="keyword">return</span> fmt.Sprintf(<span class="string">&quot;检测到「%s」验证痕迹，但未先尝试%s（本任务仿真策略要求整机优先，跳级需留尝试失败证据）&quot;</span>,</span><br><span class="line">            emulationLevelLabel(used), emulationLevelLabel(level))</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这样用户可以为不同固件选路线，但不能把单服务成功包装成整机已验证。平台还把固件阶段重排为 unpack → emulate_boot → fs_analyze → static_scan → verify+register，整机仿真被提到代码审计之前，登记时按任务策略先校验一遍，未过直接拒收并保留 inbox 文件可重交。配套的独立仿真工作台提供启动&#x2F;关闭命令校验与探活，上传固件后由模型分析架构、生成启停命令，不建完整审计任务也能先验证固件能不能跑。</p>
+<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img1.png"></p>
+<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img2.png"></p>
+<h2><span id="三-仿真级别归属只认执行行">三、仿真级别归属只认执行行</span></h2><p>仿真结论是否可信，取决于平台如何判断实际使用了哪一级，而不是证据文件里出现了哪些关键词。若直接把整段证据文本交给正则，报告里一句“整机失败，降级到 qemu-user”，<code>qemu-user</code> 就会命中组件级特征；组件级优先级又高于整机，一次成功的整机验证就可能被判成函数级，触发“级别不在策略内”或“未先尝试整机”的假缺口。</p>
+<p>一种典型误判是，整机尝试的转录已经落在漏洞资料目录里，却没有登记进 evidence，报告里又有一句括号说明。正则把说明当成执行，缺口就变成假的。这类误判看起来像模型没做验证，实际是平台没有区分“说明”和“执行”。</p>
+<p>归属层把文本分成执行行和说明行。只有命令提示符、工具调用、运行结果这些执行行参与成功级别判定；说明、备选、降级、假设一律不算。成功级别取最高成功级别，整机高于单服务，单服务高于函数级；尝试痕迹允许来自失败转录，还会扫描漏洞资料目录里的 transcript 和 log，解决证据落盘但没有登记进 evidence 的假缺口。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/emulation_attribution.go:88</span></span><br><span class="line"><span class="function"><span class="keyword">func</span> <span class="title">isExecutionLine</span><span class="params">(line <span class="type">string</span>)</span></span> <span class="type">bool</span> &#123;</span><br><span class="line">    trimmed := strings.TrimSpace(line)</span><br><span class="line">    <span class="keyword">if</span> trimmed == <span class="string">&quot;&quot;</span> || isExplanatoryLine(trimmed) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">false</span></span><br><span class="line">    &#125;</span><br><span class="line">    lowered := strings.ToLower(trimmed)</span><br><span class="line">    <span class="keyword">for</span> _, prefix := <span class="keyword">range</span> executionPrefixes &#123;</span><br><span class="line">        <span class="keyword">if</span> strings.HasPrefix(lowered, prefix) &#123;</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">true</span></span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">if</span> successMarkers.MatchString(trimmed) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">true</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> toolInvocationPattern.MatchString(trimmed)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/emulation_attribution.go:292</span></span><br><span class="line"><span class="comment">// 失败尝试的回退分支从略</span></span><br><span class="line"><span class="keyword">switch</span> &#123;</span><br><span class="line"><span class="keyword">case</span> fullSuccess:</span><br><span class="line">    used = platform.EmulationLevelFullSystem</span><br><span class="line"><span class="keyword">case</span> userSuccess:</span><br><span class="line">    used = platform.EmulationLevelUserMode</span><br><span class="line"><span class="keyword">case</span> functionSuccess:</span><br><span class="line">    used = platform.EmulationLevelFunctionLevel</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这套判定把“模型说了什么”和“目标真的跑了什么”分开。对交付门来说，级别归属从关键词匹配变成了执行证据的偏序判断，假缺口和误放行都会减少。</p>
+<h2><span id="四-上下文越限应在网关压缩">四、上下文越限应在网关压缩</span></h2><p>长会话的上下文会随着工具回执和分析过程持续增长。如果平台在请求前只做阈值预检，越限就暂停任务，任务会被迫在最有产出的时候中断；如果预检读取的是任务创建时冻结的阈值快照，用户后来调高模型预算也不会生效，恢复仍然会失败。</p>
+<p>平台把压缩放在模型网关的转发路径上。档位配置了上下文预算，就得到压缩阈值；请求转发前先估算会话体积，越过阈值 90% 就开始裁，裁到阈值 60%，给下一轮增长留余量。首段 system 永不裁剪，<code>assistant(tool_calls)</code> 和它后面的全部 <code>tool</code> 回执按原子组处理，要么整体保留，要么整体丢弃，绝不制造缺 <code>tool_call_id</code> 的孤儿消息。被丢掉的条数会合成一条 user 提示，告诉 Agent 早期上下文已压缩，工作成果还在 <code>/workspace</code> 和 <code>artifacts/</code>。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/modelgateway/compress.go:30</span></span><br><span class="line"><span class="keyword">const</span> (</span><br><span class="line">    contextCompressTrigger = <span class="number">90</span> <span class="comment">// 估算水位达到阈值的 90% 才动手</span></span><br><span class="line">    contextCompressTarget  = <span class="number">60</span> <span class="comment">// 裁到阈值的 60%，留出下一轮增长余量</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/modelgateway/compress.go:178</span></span><br><span class="line"><span class="function"><span class="keyword">func</span> <span class="title">compressContextMessages</span><span class="params">(messages []<span class="keyword">map</span>[<span class="type">string</span>]json.RawMessage, threshold <span class="type">int</span>)</span></span> []<span class="keyword">map</span>[<span class="type">string</span>]json.RawMessage &#123;</span><br><span class="line">    <span class="keyword">if</span> estimateTokens(messages) &lt; threshold*contextCompressTrigger/<span class="number">100</span> &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">nil</span></span><br><span class="line">    &#125;</span><br><span class="line">    target := threshold * contextCompressTarget / <span class="number">100</span></span><br><span class="line">    messages, _ = truncateOversizedMessages(messages, threshold)</span><br><span class="line">    bounds := groupBoundaries(messages)</span><br><span class="line">    <span class="comment">// 首段 system 永不裁剪；assistant(tool_calls) 与全部 tool 回执按原子组取舍</span></span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img3.png"></p>
+<p>压缩还要处理两个边界。单条超大 tool 回执会先做头尾截断，否则它作为不可拆分的原子组永远裁不动；请求体上限从 4MB 提到 32MB，因为最需要压缩的恰恰是这种巨型请求。阈值也不是快照，<code>EffectiveContextTokens</code> 会按任务当前模型档位现场重算，用户改完配置，巡检、网关和恢复预检同时生效。</p>
+<p>压缩是确定性裁剪，不经过模型，因此不会引入新的幻觉，也不会改变工具调用的配对关系。长任务不会因为上下文增长被暂停，413 也不会被当成任务失败。</p>
+<h2><span id="五-回合异常应先自救">五、回合异常应先自救</span></h2><p>推理模型在输出预算紧张时，可能把全部 token 花在思考阶段，触发 <code>stopReason=length</code>，也可能只输出文字而不调用工具，或者直接返回空内容。若平台在连续几轮没有进展后直接暂停，用户只会看到一句“任务已暂停”，既不知道是截断、空响应还是工具调用缺失，也不知道平台是否尝试过恢复。如果纠偏提示只说“继续”，没有携带台账结构、阶段枚举和下一步命令，模型即使被唤醒也只能继续猜。</p>
+<p>可恢复回合的处理分两层。第一层识别回合形态，截断、纯文本、空响应各自给不同提示。截断要求缩小思考、直接执行下一步、每 20 到 50 行写回台账；纯文本要求立即调用工具；空响应先重试一次。提示里带当前台账诊断、阶段、允许值、总报告状态、待补清单和一条可直接执行的下一步命令，并要求第一个动作必须是工具调用。</p>
+<p>第二层按进展决定是否继续。纠偏进度用进度签名衡量，台账待判数、段落填充、发现数、报告落盘和阶段任一变化都算有进展；只有连续 3 次纠偏后签名仍不变才转暂停。纠偏投递绕过普通空转续跑的防抖，否则第二次修复会被十分钟节流挡住，任务仍然停在原地。同一窗口只投一条纠偏提示，避免段落引导和台账提醒同时涌进会话。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/settle_recovery.go:65</span></span><br><span class="line">signature := s.auditProgressSignature(task)</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="keyword">if</span> state.Signature != <span class="string">&quot;&quot;</span> &amp;&amp; state.Signature != signature &#123;</span><br><span class="line">    state.Attempts = <span class="number">0</span> <span class="comment">// 上一轮纠偏后确有推进，额度清零</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">if</span> state.Attempts &gt;= maxSettleRepairs &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="literal">false</span></span><br><span class="line">&#125;</span><br><span class="line">state.Attempts++</span><br><span class="line">state.Signature = signature</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img4.png"></p>
+<p>暂停原因会写明底层形态、纠偏次数和具体阻塞项，而不是一句模糊的等待提示。遇到无法归类的回合，平台会发 <code>audit.settle.unclassified</code>，把 stopReason、输出 tokens、是否含工具调用、是否空响应这些原始观测都带上，不再静默归到“模型异常”。</p>
+<h2><span id="六-门阀逻辑-yaml-化">六、门阀逻辑 YAML 化</span></h2><p>审计流水线的判断逻辑如果散落在 Go 代码里，每次调整章节阈值、步骤数量、打回话术或利用要求都要改代码、重新编译、重新发版，不同项目也无法使用不同的交付口径。平台把复核门、收口门、填充门和仿真门抽象成“门 → 有序校验节点 → 打回话术”的注册表，每个节点包含类型、启停、参数、话术、锁定标记和可选的表达式判定。</p>
+<p>YAML 逻辑链是这套注册表的可编辑表示。<code>chain</code> 的顺序就是判定顺序，节点可以启停、重排、改参数、改话术；需要更复杂的判定时，节点可以切换到 <code>logicMode: expr</code>，由 <code>script</code> 接管判定。这样门阀从硬编码逻辑变成了可版本化、可审阅的配置，不需要改 Go 代码就能适配不同项目的交付要求。</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">gate:</span> <span class="string">report_review</span></span><br><span class="line"><span class="attr">label:</span> <span class="string">交付报告复核</span></span><br><span class="line"><span class="attr">chain:</span></span><br><span class="line">  <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">chapters</span></span><br><span class="line">    <span class="attr">type:</span> <span class="string">reportChapters</span></span><br><span class="line">    <span class="attr">enabled:</span> <span class="literal">true</span></span><br><span class="line">    <span class="attr">message:</span> <span class="string">章节缺失或为空，请按八段结构补全</span></span><br><span class="line">  <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">reproduce-chain</span></span><br><span class="line">    <span class="attr">type:</span> <span class="string">reproduceChain</span></span><br><span class="line">    <span class="attr">enabled:</span> <span class="literal">true</span></span><br><span class="line">  <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">analysis-steps</span></span><br><span class="line">    <span class="attr">type:</span> <span class="string">sectionNumberedSteps</span></span><br><span class="line">    <span class="attr">enabled:</span> <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+
+<p>高自定义不能以牺牲门阀可靠性为代价。YAML 解析使用严格模式，未知字段直接报错；节点类型走白名单，未知类型保存即拒绝；关键节点的参数被锁定，只能改打回话术；覆盖文件缺失或损坏时回退内置默认定义。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/gates.go:278</span></span><br><span class="line"><span class="keyword">type</span> gateYAMLChain <span class="keyword">struct</span> &#123;</span><br><span class="line">    ID        <span class="type">string</span>         <span class="string">`yaml:&quot;id&quot;`</span></span><br><span class="line">    Type      <span class="type">string</span>         <span class="string">`yaml:&quot;type&quot;`</span></span><br><span class="line">    Enabled   *<span class="type">bool</span>          <span class="string">`yaml:&quot;enabled,omitempty&quot;`</span></span><br><span class="line">    Message   <span class="type">string</span>         <span class="string">`yaml:&quot;message,omitempty&quot;`</span></span><br><span class="line">    Params    <span class="keyword">map</span>[<span class="type">string</span>]any <span class="string">`yaml:&quot;params,omitempty&quot;`</span></span><br><span class="line">    Locked    <span class="type">bool</span>           <span class="string">`yaml:&quot;locked,omitempty&quot;`</span></span><br><span class="line">    LogicMode <span class="type">string</span>         <span class="string">`yaml:&quot;logicMode,omitempty&quot;`</span></span><br><span class="line">    Script    <span class="type">string</span>         <span class="string">`yaml:&quot;script,omitempty&quot;`</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/agent/gates.go:312</span></span><br><span class="line">decoder := yaml.NewDecoder(strings.NewReader(text))</span><br><span class="line">decoder.KnownFields(<span class="literal">true</span>)</span><br><span class="line"><span class="keyword">if</span> err := decoder.Decode(&amp;doc); err != <span class="literal">nil</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;YAML 解析失败：%w&quot;</span>, err)</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/agent/gates.go:185</span></span><br><span class="line"><span class="keyword">if</span> !allowed[check.Type] &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;校验节点 %q 的类型 %q 不在白名单内&quot;</span>, check.ID, check.Type)</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">if</span> check.Locked &amp;&amp; !gateParamsEqual(check.Params, baseCheck.Params) &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;校验节点 %q 已锁定：判断参数不可编辑，仅打回话术可修改&quot;</span>, check.ID)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img5.png"></p>
+<p>表达式通道也不是任意代码执行。表达式由 expr-lang 在闭集环境求值，环境只提供判定所需字段和纯函数 helper，语言面不含循环、IO 或任意方法调用，不能触网、读写文件或执行命令；保存时先编译，编译失败拒绝保存；运行期任何异常一律 fail-closed，判不通过并以错误信息作为打回原因。门阀定义每次保存会记录日志，恢复默认等于删除覆盖文件，回到内置定义。</p>
+<p>这套设计把“可定制”和“可验证”放在一起。项目可以自由编排节点、参数和话术，但不能引入未知校验器，也不能改掉关键节点的判定参数；配置写错会在保存时被拒绝，运行时出错会阻塞而不是放行。</p>
+<h2><span id="七-ai-可以撤回误报但不能推翻人工确认">七、AI 可以撤回误报，但不能推翻人工确认</span></h2><p>已登记的漏洞可能后来被判定为误报，例如凭据可以经管理界面修改，属于弱口令而不是硬编码；也可能登记本身有误，例如重复登记或登记错键。如果只有人工驳回一条路，AI 只能继续为这个漏洞产出材料，或者停下来等待操作员，前者浪费算力，后者阻塞流水线。</p>
+<p>平台提供一条自撤回通道。Agent 往 <code>.cpi/vulns/withdraw/inbox/</code> 写请求，平台校验理由至少 10 字，按人工驳回同链路闭合，引导队列永久跳过、在途投递作废、已产出的 ZIP 清掉，但不回投人工驳回通知，因为这次是 AI 自己发起的。撤回分两种 intent，<code>misreport</code> 是误报，同键同标题永久阻断重登；<code>correction</code> 是登记勘误，允许之后用同一个 vulnKey 从零重登，旧资料目录自动归档。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/vuln_withdraw.go:47</span></span><br><span class="line"><span class="keyword">type</span> vulnWithdrawEntry <span class="keyword">struct</span> &#123;</span><br><span class="line">    VulnKey   <span class="type">string</span> <span class="string">`json:&quot;vulnKey,omitempty&quot;`</span></span><br><span class="line">    FindingID <span class="type">string</span> <span class="string">`json:&quot;findingId,omitempty&quot;`</span></span><br><span class="line">    Intent    <span class="type">string</span> <span class="string">`json:&quot;intent,omitempty&quot;`</span></span><br><span class="line">    Reason    <span class="type">string</span> <span class="string">`json:&quot;reason&quot;`</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/agent/vuln_withdraw.go:195</span></span><br><span class="line"><span class="keyword">if</span> <span class="built_in">len</span>([]<span class="type">rune</span>(reason)) &lt; withdrawMinReasonRunes &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;撤回理由过短（不少于 %d 字）：写明误报依据（如：该凭据可经 Web 管理页面修改、复现无法证实等）&quot;</span>, withdrawMinReasonRunes)</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/agent/vuln_withdraw.go:228</span></span><br><span class="line"><span class="keyword">if</span> finding.Status == platform.FindingConfirmed &#123;</span><br><span class="line">    <span class="keyword">return</span> errors.New(<span class="string">&quot;该漏洞已被操作员人工确认，AI 不可撤回；如确属误报请通过补充提示说明依据，由人工在漏洞页驳回&quot;</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>人工确认过的漏洞不能被 AI 撤回，平台会拒收并让走人工驳回。这个边界保证 AI 可以纠正自己的错误，但不能推翻人的终审。撤回也不是删记录，平台会落一份留痕，记下 intent 和理由，登记去重和漏洞清单都靠它区分误报永久阻断与勘误可重登。</p>
+<h2><span id="八-结语">八、结语</span></h2><p>这六项设计分布在仿真、上下文、回合、门阀和漏洞治理五个层面，但判断标准是一致的。模型输出的自然语言不能直接当事实，平台要用执行行、文件状态、进度签名、门阀定义和撤回留痕去对账；对不上就诊断、修复或拒绝。</p>
+<p>审计不是让 AI 说它做完了，而是让平台能证明它做完了。前者靠提示词，后者靠工程。</p>
+
+    </div>
+    <footer class="article-footer">
+        <a class="article-category-link" href="/categories/%E6%BC%8F%E6%B4%9E/" title="漏洞" data-aos="zoom-in">漏洞</a>
+
+        <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/tags/AI/" rel="tag" title="AI">AI</a></li><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/tags/%E5%9B%BA%E4%BB%B6%E5%AE%A1%E8%AE%A1/" rel="tag" title="固件审计">固件审计</a></li></ul>
+
+    </footer>
+  </div>
+    <nav id="article-nav" aria-label="Article navigation" data-aos="fade-up">
+      <div class="article-nav-link-wrap left">
+          <img data-src="https://cdn.8845.top/p/pc/36.webp" data-sizes="auto" alt="雨课堂动态二维码签到「前置逻辑缺陷」漏洞分析" class="lazyload">
+        <a href="/2026/12/29/%E9%9B%A8%E8%AF%BE%E5%A0%82%E5%8A%A8%E6%80%81%E4%BA%8C%E7%BB%B4%E7%A0%81%E7%AD%BE%E5%88%B0%E3%80%8C%E5%89%8D%E7%BD%AE%E9%80%BB%E8%BE%91%E7%BC%BA%E9%99%B7%E3%80%8D%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/" aria-label="前一篇: 雨课堂动态二维码签到「前置逻辑缺陷」漏洞分析" title="前一篇: 雨课堂动态二维码签到「前置逻辑缺陷」漏洞分析"></a>
+        <div class="article-nav-caption">前一篇</div>
+        <h3 class="article-nav-title">
+            雨课堂动态二维码签到「前置逻辑缺陷」漏洞分析
+        </h3>
+      </div>
+    <div class="article-nav-link-wrap right">
+        <img data-src="/img/firmaudit2-os-cover.png" data-sizes="auto" alt="FirmAudit2 进阶篇：3天5本CNVD，从固件到操作系统——新增 OS 镜像 / 内核审计能力" class="lazyload">
+      <a href="/2026/11/06/FirmAudit2%E8%BF%9B%E9%98%B6%E7%AF%87%EF%BC%9A3%E5%A4%A95%E6%9C%ACCNVD%EF%BC%8C%E4%BB%8E%E5%9B%BA%E4%BB%B6%E5%88%B0%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E2%80%94%E2%80%94%E6%96%B0%E5%A2%9EOS%E9%95%9C%E5%83%8F%E4%B8%8E%E5%86%85%E6%A0%B8%E5%AE%A1%E8%AE%A1%E8%83%BD%E5%8A%9B/" aria-label="后一篇: FirmAudit2 进阶篇：3天5本CNVD，从固件到操作系统——新增 OS 镜像 / 内核审计能力"  title="后一篇: FirmAudit2 进阶篇：3天5本CNVD，从固件到操作系统——新增 OS 镜像 / 内核审计能力"></a>
+      <div class="article-nav-caption">后一篇</div>
+      <h3 class="article-nav-title">
+          FirmAudit2 进阶篇：3天5本CNVD，从固件到操作系统——新增 OS 镜像 / 内核审计能力
+      </h3>
+    </div>
+  </nav>
+
+</article>
+
+  <section id="comments" data-aos="fade-up">
+    <div class="comment-header">
+        
+      <h2 class="comment-title">说些什么吧！</h2>
+      <div class="comment-selector">
+        <div class="comment-selector-wrap">
+            <div class="selector-item" data-selector="gitalk">
+              <span>gitalk</span>
+            </div>
+        </div>
+      </div>
+    </div>
+    <div class="comment-content">
+          <div class="comment gitalk-comment" data-aos="fade-up"
+            id="gitalk-comment">
+          </div>
+    </div>
+  </section>
+
+</section>
+        </div>
+        <footer id="footer" aria-label="Site footer">
+  <div style="width: 100%; overflow: hidden">
+    <div class="footer-line"></div>
+  </div>
+  <div id="footer-info">
+    <div>
+      <span class="icon-copyright"></span>
+        2026
+        <span class="footer-info-sep "></span>
+      JiuZero
+    </div>
+      <div>
+        基于&nbsp;<a href="https://hexo.io/" rel="noopener nofollow noreferrer" target="_blank">Hexo</a>&nbsp;
+        Theme.<a href="https://github.com/D-Sketon/hexo-theme-reimu" rel="noopener nofollow noreferrer" target="_blank">Reimu</a>
+      </div>
+      <div>
+        <span class="icon-brush"></span>
+        36.9k
+        &nbsp;|&nbsp;
+        <span class="icon-coffee"></span>
+        03:50
+      </div>
+      <div>
+        <span class="icon-eye"></span>
+        <span id="busuanzi_container_site_pv">总访问量&nbsp;<span id="busuanzi_value_site_pv"></span></span>
+        &nbsp;|&nbsp;
+        <span class="icon-user"></span>
+        <span id="busuanzi_container_site_uv">总访客量&nbsp;<span id="busuanzi_value_site_uv"></span></span>
+      </div>
+  </div>
+</footer>
+
+          <div class="sidebar-top">
+            <div class="sidebar-top-taichi rotate"></div>
+            <div class="arrow-up"></div>
+          </div>
+        <div id="mask" class="hide"></div>
+      </div>
+      <nav id="mobile-nav" aria-label="Mobile navigation">
+  <div class="sidebar-wrap">
+        <div class="sidebar-toc-sidebar"><h3 class="toc-title">文章目录</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">一、先交代问题设定</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">二、仿真策略应由任务编排，而不是写死在代码里</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">三、仿真级别归属只认执行行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">四、上下文越限应在网关压缩</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">五、回合异常应先自救</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">六、门阀逻辑 YAML 化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">7.</span> <span class="toc-text">七、AI 可以撤回误报，但不能推翻人工确认</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">8.</span> <span class="toc-text">八、结语</span></a></li></ol>
+</div>
+</div>
+        <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>文章</div>
+    <div class="sidebar-state-number">87</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>分类</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>标签</div>
+    <div class="sidebar-state-number">17</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/" aria-label="首页"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">首页</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/archives" aria-label="归档"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">归档</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/about" aria-label="关于"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">关于</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/friend" aria-label="友链"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">友链</div>
+      </div>
+</div>
+</div>
+  </div>
+      <div class="sidebar-btn-wrapper">
+        <div class="sidebar-toc-btn current"></div>
+        <div class="sidebar-common-btn"></div>
+      </div>
+</nav>
+
+    </div>
+      <div class="site-search">
+        <div class="reimu-popup popup">
+          <div class="reimu-search">
+            <div class="reimu-search-input-icon"></div>
+            <div id="reimu-search-input"></div>
+            <div class="popup-btn-close"></div>
+          </div>
+          <div class="reimu-results">
+            <div id="reimu-stats"></div>
+            <div id="reimu-hits"></div>
+            <div id="reimu-pagination" class="reimu-pagination"></div>
+          </div>
+          <img class="reimu-bg" src="/images/reimu.png" loading="lazy" decoding="async" fetchpriority="low"/>
+        </div>
+      </div>
+    
+<script src="https://npm.webcache.cn/lazysizes@5.3.2/lazysizes.min.js" integrity="sha384-3gT&#x2F;vsepWkfz&#x2F;ff7PpWNUeMzeWoH3cDhm&#x2F;A8jM7ouoAK0&#x2F;fP&#x2F;9bcHHR5kHq2nf+e" crossorigin="anonymous"></script>
+
+
+<script src="https://npm.webcache.cn/clipboard@2.0.11/dist/clipboard.min.js" integrity="sha384-J08i8An&#x2F;QeARD9ExYpvphB8BsyOj3Gh2TSh1aLINKO3L0cMSH2dN3E22zFoXEi0Q" crossorigin="anonymous"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  
+<script src="/js/aos.js"></script>
+
+  <script>
+    var aosInit = () => {
+      AOS.init({
+        duration: 1000,
+        easing: "ease",
+        once: true,
+        offset: 50,
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', aosInit);
+    } else {
+      aosInit();
+    }
+  </script>
+
+
+<script src="/js/pjax_script.js" data-pjax></script>
+
+
+  
+<script src="/js/generator_search.js" defer></script>
+
+
+
+  <script>
+    var setupFirework = () => {
+      if (!false || !window.matchMedia('(max-width: 768px)').matches) {
+        window.firework && window.firework(JSON.parse('{"excludeElements":["a","button"],"particles":[{"shape":"circle","move":["emit"],"easing":"easeOutExpo","colors":["var(--red-1)","var(--red-2)","var(--red-3)","var(--red-4)"],"number":20,"duration":[1200,1800],"shapeOptions":{"radius":[16,32],"alpha":[0.3,0.5]}},{"shape":"circle","move":["diffuse"],"easing":"easeOutExpo","colors":["var(--red-0)"],"number":1,"duration":[1200,1800],"shapeOptions":{"radius":20,"alpha":[0.2,0.5],"lineWidth":6}}]}'));
+      }
+    }
+  </script>
+  
+<script src="https://npm.webcache.cn/mouse-firework@0.2.0/dist/index.umd.js" integrity="sha384-qi9WggRt19tv8Vc7pCHW3ulMNLwrn515zaLEWZjl1px07vz8+pUoWX8n1rgq282T" crossorigin="anonymous" onload="setupFirework()" defer></script>
+
+
+
+
+
+  
+<script src="https://npm.webcache.cn/quicklink@3.0.1/dist/quicklink.umd.js" integrity="sha384-caMDqvgav&#x2F;HWdEYQU1QRRHMLleigpL1YHAG0m371DhzfL8rRzUyOb+bEHtwlmYjD" crossorigin="anonymous"></script>
+
+  <script data-pjax>
+    window.quicklink?.listen({
+      timeout: 3000,
+      priority: true,
+      ignores: []
+    });
+  </script>
+
+<div id="lazy-script">
+  <div>
+      
+      
+      <script data-pjax>
+        window.REIMU_POST = {
+          author: "JiuZero",
+          title: "FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排",
+          url: "https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/",
+          excerpt: "",
+          description: "",
+          stripContent: "一、先交代问题设定FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。 这条链路有三个绕不开的约束。  仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在报告里写了什么。 长时间运行的模型会话会遇到上下文上限和回合异常，平台必须能裁剪、重试或恢复，而不是",
+          date: "Wed Nov 25 2026 16:00:00 GMT+0800",
+          updated: "Wed Nov 25 2026 17:31:11 GMT+0800",
+          cover: "/images/banner.webp",
+        };
+      </script>
+        
+<script src="/js/insert_highlight.js" data-pjax></script>
+
+      
+<script src="/js/tabs.js" data-pjax defer></script>
+
+      <script type="module" data-pjax>
+        (async () => {
+          const PhotoSwipeLightbox = (await safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe-lightbox.esm.min.js", "sha384-DiL6M/gG+wmTxmCRZyD1zee6lIhawn5TGvED0FOh7fXcN9B0aZ9dexSF/N6lrZi/")).default;
+          const initPswp = (gallery, children) => {
+            if (_$$(`${gallery} ${children}`).length > 0) {
+              new PhotoSwipeLightbox({
+                gallery,
+                children,
+                pswpModule: () => safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.esm.min.js", "sha384-WkkO3GCmgkC3VQWpaV8DqhKJqpzpF9JoByxDmnV8+oTJ7m3DfYEWX1fu1scuS4+s")
+              }).init();
+            }
+          }
+          const pswp = () => {
+            initPswp('.article-entry', 'a.article-gallery-item');
+            initPswp('.article-gallery', 'a.article-gallery-item');
+          }
+          pswp();
+        })();
+      </script>
+        
+
+<script data-pjax>
+  var loadScript = (src, integrity) => {
+    const script = document.createElement('script');
+    script.src = src;
+    if (integrity) script.integrity = integrity;
+    script.crossOrigin = 'anonymous';
+    return script;
+  };
+
+  var commentConfigKeys = ["gitalk"];
+  var commentConfig = {
+    gitalk: {
+      enable: true,
+      load: () => {
+        const container = document.querySelector('.gitalk-comment');
+        if (!container) return;
+        container.style.display = 'block';
+
+        const script = loadScript(
+          'https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.min.js',
+          'sha384-kspnZUWBoSWwoJHa0hBCXYbHGbhvU/lcEH5O8eVbSDhbPwsiVUTp/aGX/z/5EuMA'
+        );
+
+        script.onload = () => {
+            initGitalk();
+        }
+        document.head.appendChild(script);
+
+        function initGitalk() {
+          var gitalkId = location.pathname;
+          var gitalk = new Gitalk({
+            clientID: 'Ov23liKvGhx1da2qgEDL',
+            clientSecret: '67ac978699f8e6cbcad70bca3e05b47ee7042f41',
+            repo: 'jiuzero.github.io',
+            owner: 'jiuzero',
+            admin: ["jiuzero"],
+            id: gitalkId,
+            distractionFreeMode: false,
+            language: document.documentElement.lang || 'en',
+          })
+          gitalk.render('gitalk-comment');
+        }
+      }
+    },
+  }
+  commentConfig.enable = commentConfigKeys.some(key => commentConfig[key].enable);
+
+  var defaultComment = '';
+  if (commentConfig.enable) {
+    // 1. 首先检查localStorage中是否有保存的评论类型
+    var savedCommentType = localStorage.getItem('commentType');
+    
+    // 2. 如果localStorage中有值且对应的评论系统可用，就使用它
+    if (savedCommentType) {
+      if (commentConfig[savedCommentType]?.enable) {
+        defaultComment = savedCommentType;
+      }
+    }
+    
+    // 3. 如果localStorage无效，检查配置的默认评论系统
+    if (!defaultComment) {
+      var configDefault = 'waline';
+      if (commentConfig[configDefault]?.enable) {
+        defaultComment = configDefault;
+      }
+    }
+    
+    // 4. 如果前两项都无效，按指定顺序找到第一个可用的评论系统
+    if (!defaultComment) {
+      defaultComment = commentConfigKeys.find(sys => commentConfig[sys].enable) || '';
+    }
+  }
+  function loadComments() {
+    if (!commentConfig.enable) return;
+    const loadedComments = {
+      valine: false,
+      waline: false,
+      twikoo: false,
+      gitalk: false,
+      giscus: false,
+      utterances: false,
+      beaudar: false,
+      disqus: false,
+    };
+
+    // 隐藏所有评论容器
+    const hideAllComments = () => {
+      const commentContainers = document.querySelectorAll('.comment');
+      commentContainers.forEach(container => {
+        container.style.display = 'none';
+      });
+    };
+
+    // 按需加载评论系统
+    const loadCommentSystem = (type) => {
+      if (loadedComments[type]) {
+        // 如果已加载，只需显示对应容器
+        document.querySelector(`.${type}-comment`).style.display = 'block';
+        return;
+      }
+
+      // 根据类型加载对应的脚本
+      commentConfig[type]?.load();
+      loadedComments[type] = true;
+    };
+
+    // 评论组件选择器
+    const changeActiveCommentItems = (item) => {
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let i = 0; i < commentItems.length; i++) {
+        commentItems[i].classList.remove('active');
+      }
+      item.classList.add('active');
+
+      // 获取要加载的评论系统类型
+      const commentType = item.getAttribute('data-selector');
+
+      // 隐藏所有评论系统
+      hideAllComments();
+
+      // 加载选中的评论系统
+      loadCommentSystem(commentType);
+    };
+
+    const commentInit = () => {
+      // 评论组件选择器点击事件
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let item of commentItems) {
+        item.addEventListener('click', () => {
+          // 保存选择器状态
+          const commentType = item.getAttribute('data-selector');
+          window.localStorage.setItem('commentType', commentType);
+          // 切换选中状态
+          changeActiveCommentItems(item);
+        });
+      }
+
+      // 检查是否需要加载默认评论系统
+      if (defaultComment) {
+        const defaultSelectorItem = document.querySelector(`[data-selector="${defaultComment}"]`);
+        if (!defaultSelectorItem) return;
+        defaultSelectorItem.style.display = 'block';
+        defaultSelectorItem.classList.add('active');
+        loadCommentSystem(defaultComment);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', commentInit);
+    } else {
+      commentInit();
+    }
+  };
+  loadComments();
+</script>
+
+  </div>
+</div>
+
+
+  <script>
+    console.log(String.raw`%c 
+ ______     ______     __     __    __     __  __    
+/\  == \   /\  ___\   /\ \   /\ "-./  \   /\ \/\ \   
+\ \  __<   \ \  __\   \ \ \  \ \ \-./\ \  \ \ \_\ \  
+ \ \_\ \_\  \ \_____\  \ \_\  \ \_\ \ \_\  \ \_____\ 
+  \/_/ /_/   \/_____/   \/_/   \/_/  \/_/   \/_____/ 
+                                                  
+`,'color: #ff5252;')
+    console.log('%c Theme.Reimu v' + '1.12.5' + ' %c https://github.com/D-Sketon/hexo-theme-reimu ', 'color: white; background: #ff5252; padding:5px 0;', 'padding:4px;border:1px solid #ff5252;')
+  </script>
+  
+
+<script data-pjax>
+  var updateTime = _$('#post-update-time')?.innerHTML;
+
+  if (updateTime) {
+    const update = new Date(updateTime);
+    const now = new Date();
+    const diff = now - update;
+    const days = diff / 86400000;
+    const { daysAgo, message: template } = window.REIMU_CONFIG.outdate;
+    if (days >= daysAgo) {
+      let message = `This article was last updated on ${updateTime}. Please note that the content may no longer be applicable.`;
+      if (typeof template === 'string') {
+        message = template.replace(/{time}/, updateTime);
+      } else if (typeof template === 'object') {
+        const lang = document.documentElement.lang;
+        const messageKey = Object.keys(template).find(key => key.toLowerCase() === lang.toLowerCase());
+        if (messageKey && template[messageKey]) {
+          message = template[messageKey].replace(/{time}/, updateTime);
+        }
+      }
+      const blockquote = _$('#outdate-blockquote');
+      if (blockquote) {
+        blockquote.querySelectorAll('p')[1].innerText = message;
+        blockquote.style.display = 'flow-root';
+      }
+    }
+  }
+</script>
+
+  
+<script src="https://npm.webcache.cn/busuanzi@2.3.0/bsz.pure.mini.js" integrity="sha384-0M75wtSkhjIInv4coYlaJU83+OypaRCIq2SukQVQX04eGTCBXJDuWAbJet56id+S" crossorigin="anonymous" async></script>
+
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (let registration of registrations) {
+        registration.unregister();
+      }
+    });
+  }
+</script>
+
+
+
+
+      <script src="/js/hbe-image-fix.js" defer></script>
+  <script src="/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05"></script><script>L2Dwidget.init({"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":false,"debug":false,"model":{"jsonPath":"/live2dw/assets/wanko.model.json"},"display":{"position":"right","width":150,"height":300},"mobile":{"show":true},"log":false});</script></body>
+  </html>

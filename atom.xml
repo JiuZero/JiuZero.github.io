@@ -11,7 +11,77 @@
   <rights>All rights reserved 2026, JiuZero</rights>
   <subtitle>Sun for morning, Moon for night, and you forever.</subtitle>
   <title>JiuZero's Blog</title>
-  <updated>2026-11-06T15:17:50.033Z</updated>
+  <updated>2026-12-29T13:31:29.955Z</updated>
+  <entry>
+    <author>
+      <name>JiuZero</name>
+    </author>
+    <category term="其他" scheme="https://jiuzero.github.io/categories/%E5%85%B6%E4%BB%96/"/>
+    <category term="AI" scheme="https://jiuzero.github.io/tags/AI/"/>
+    <category term="Python" scheme="https://jiuzero.github.io/tags/Python/"/>
+    <category term="tools" scheme="https://jiuzero.github.io/tags/tools/"/>
+    <id>https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/</id>
+    <link href="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/"/>
+    <published>2026-12-29T04:00:00.000Z</published>
+    <summary>
+      <![CDATA[<p><img]]>
+    </summary>
+    <title>DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控</title>
+    <updated>2026-12-29T13:31:29.955Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>JiuZero</name>
+    </author>
+    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
+    <category term="固件审计" scheme="https://jiuzero.github.io/tags/%E5%9B%BA%E4%BB%B6%E5%AE%A1%E8%AE%A1/"/>
+    <category term="AI" scheme="https://jiuzero.github.io/tags/AI/"/>
+    <category term="tools" scheme="https://jiuzero.github.io/tags/tools/"/>
+    <id>https://jiuzero.github.io/2026/12/29/FirmwareLoom%EF%BC%9A%E9%9D%A2%E5%90%91%E5%9B%BA%E4%BB%B6%E5%8C%85%E8%8E%B7%E5%8F%96%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E4%B8%8E%20JSON%20%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%84%E5%A4%96%E9%83%A8%E6%8B%93%E5%B1%95%E8%AE%BE%E8%AE%A1%EF%BC%88FirmAudit2%E8%87%AA%E5%8A%A8%E5%8C%96%E5%9B%BA%E4%BB%B6%E5%AE%A1%E8%AE%A1%E6%B5%81%E7%BB%84%E4%BB%B6%EF%BC%89/</id>
+    <link href="https://jiuzero.github.io/2026/12/29/FirmwareLoom%EF%BC%9A%E9%9D%A2%E5%90%91%E5%9B%BA%E4%BB%B6%E5%8C%85%E8%8E%B7%E5%8F%96%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E4%B8%8E%20JSON%20%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%84%E5%A4%96%E9%83%A8%E6%8B%93%E5%B1%95%E8%AE%BE%E8%AE%A1%EF%BC%88FirmAudit2%E8%87%AA%E5%8A%A8%E5%8C%96%E5%9B%BA%E4%BB%B6%E5%AE%A1%E8%AE%A1%E6%B5%81%E7%BB%84%E4%BB%B6%EF%BC%89/"/>
+    <published>2026-12-29T03:00:00.000Z</published>
+    <summary>
+      <![CDATA[<blockquote>
+<p>项目地址 <code>https://github.com/JiuZero/FirmwareLoom</code></p>
+<p>核心内容见 <strong>2. 核心设计拆解</strong> 与 <strong>6.]]>
+    </summary>
+    <title>FirmwareLoom：面向固件包获取的插件化与 JSON 输出结构外部拓展设计（FirmAudit2自动化固件审计流组件）</title>
+    <updated>2026-12-29T13:31:29.943Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>JiuZero</name>
+    </author>
+    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
+    <category term="逻辑漏洞" scheme="https://jiuzero.github.io/tags/%E9%80%BB%E8%BE%91%E6%BC%8F%E6%B4%9E/"/>
+    <category term="逆向" scheme="https://jiuzero.github.io/tags/%E9%80%86%E5%90%91/"/>
+    <id>https://jiuzero.github.io/2026/12/29/%E9%9B%A8%E8%AF%BE%E5%A0%82%E5%8A%A8%E6%80%81%E4%BA%8C%E7%BB%B4%E7%A0%81%E7%AD%BE%E5%88%B0%E3%80%8C%E5%89%8D%E7%BD%AE%E9%80%BB%E8%BE%91%E7%BC%BA%E9%99%B7%E3%80%8D%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/</id>
+    <link href="https://jiuzero.github.io/2026/12/29/%E9%9B%A8%E8%AF%BE%E5%A0%82%E5%8A%A8%E6%80%81%E4%BA%8C%E7%BB%B4%E7%A0%81%E7%AD%BE%E5%88%B0%E3%80%8C%E5%89%8D%E7%BD%AE%E9%80%BB%E8%BE%91%E7%BC%BA%E9%99%B7%E3%80%8D%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/"/>
+    <published>2026-12-29T02:00:00.000Z</published>
+    <summary>
+      <![CDATA[<blockquote>
+<p>缺陷信息来源：<code>https://github.com/AneryCoft/course_helper</code>（Flutter &#x2F; Dart 客户端）</p>
+<p>核心内容：见]]>
+    </summary>
+    <title>雨课堂动态二维码签到「前置逻辑缺陷」漏洞分析</title>
+    <updated>2026-12-29T13:31:29.858Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>JiuZero</name>
+    </author>
+    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
+    <category term="固件审计" scheme="https://jiuzero.github.io/tags/%E5%9B%BA%E4%BB%B6%E5%AE%A1%E8%AE%A1/"/>
+    <category term="AI" scheme="https://jiuzero.github.io/tags/AI/"/>
+    <id>https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/</id>
+    <link href="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/"/>
+    <published>2026-11-25T08:00:00.000Z</published>
+    <summary>
+      <![CDATA[<h2><span id="一-先交代问题设定">一、先交代问题设定</span></h2><p>FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2]]>
+    </summary>
+    <title>FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排</title>
+    <updated>2026-11-25T09:31:11.260Z</updated>
+  </entry>
   <entry>
     <author>
       <name>JiuZero</name>
@@ -223,57 +293,5 @@
     <summary>This content is encrypted, please enter the password to view.</summary>
     <title>Tenda IC7-PRS 2209020910: login.js super_yg Backdoor Account (Pre-Auth, Login Bypass and Credential Recovery)</title>
     <updated>2026-11-06T06:35:19.173Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>JiuZero</name>
-    </author>
-    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
-    <category term="hardcoded-credentials" scheme="https://jiuzero.github.io/tags/hardcoded-credentials/"/>
-    <id>https://jiuzero.github.io/2026/11/05/Tenda-W30E-V2.0-V16.01.0.19-etc-ro-passwd-Hardcoded-Root-Credentials-Pre-Auth-Root-Shell-via-Telnet/</id>
-    <link href="https://jiuzero.github.io/2026/11/05/Tenda-W30E-V2.0-V16.01.0.19-etc-ro-passwd-Hardcoded-Root-Credentials-Pre-Auth-Root-Shell-via-Telnet/"/>
-    <published>2026-11-05T06:04:00.000Z</published>
-    <summary>This content is encrypted, please enter the password to view.</summary>
-    <title>Tenda W30E V2.0 V16.01.0.19: /etc_ro/passwd Hardcoded Root Credentials (Pre-Auth, Root Shell via Telnet)</title>
-    <updated>2026-11-06T06:13:22.441Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>JiuZero</name>
-    </author>
-    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
-    <category term="hardcoded-credentials" scheme="https://jiuzero.github.io/tags/hardcoded-credentials/"/>
-    <id>https://jiuzero.github.io/2026/11/05/Tenda-i24-V3.0.0.8-etc-ro-passwd-Hardcoded-Root-Credentials-Pre-Auth-Root-Access/</id>
-    <link href="https://jiuzero.github.io/2026/11/05/Tenda-i24-V3.0.0.8-etc-ro-passwd-Hardcoded-Root-Credentials-Pre-Auth-Root-Access/"/>
-    <published>2026-11-05T06:03:00.000Z</published>
-    <summary>This content is encrypted, please enter the password to view.</summary>
-    <title>Tenda i24 V3.0.0.8: /etc_ro/passwd Hardcoded Root Credentials (Pre-Auth, Root Access)</title>
-    <updated>2026-11-06T15:44:51.178Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>JiuZero</name>
-    </author>
-    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
-    <category term="stack-overflow" scheme="https://jiuzero.github.io/tags/stack-overflow/"/>
-    <id>https://jiuzero.github.io/2026/11/05/Tenda-M3-V1.0.0.12-httpd-goform-exeCommand-Stack-Buffer-Overflow-Authenticated-Return-Address-Overwrite/</id>
-    <link href="https://jiuzero.github.io/2026/11/05/Tenda-M3-V1.0.0.12-httpd-goform-exeCommand-Stack-Buffer-Overflow-Authenticated-Return-Address-Overwrite/"/>
-    <published>2026-11-05T06:02:00.000Z</published>
-    <summary>This content is encrypted, please enter the password to view.</summary>
-    <title>Tenda M3 V1.0.0.12: httpd goform/exeCommand Stack Buffer Overflow (Authenticated, Return Address Overwrite)</title>
-    <updated>2026-11-06T15:44:49.133Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>JiuZero</name>
-    </author>
-    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
-    <category term="rce" scheme="https://jiuzero.github.io/tags/rce/"/>
-    <id>https://jiuzero.github.io/2026/11/05/Tenda-G3-V15.11.0.17-httpd-goform-setDebugCfg-Command-Injection-Authenticated-Root-RCE/</id>
-    <link href="https://jiuzero.github.io/2026/11/05/Tenda-G3-V15.11.0.17-httpd-goform-setDebugCfg-Command-Injection-Authenticated-Root-RCE/"/>
-    <published>2026-11-05T06:01:00.000Z</published>
-    <summary>This content is encrypted, please enter the password to view.</summary>
-    <title>Tenda G3 V15.11.0.17: httpd goform/setDebugCfg Command Injection (Authenticated, Root RCE)</title>
-    <updated>2026-11-06T15:44:20.059Z</updated>
   </entry>
 </feed>

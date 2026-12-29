@@ -1,0 +1,1250 @@
+  <!DOCTYPE html>
+  <html lang="en"  
+      data-theme-mode="auto"
+  >
+  <head>
+  <meta charset="utf-8">
+  
+  
+  
+  <script>window.REIMU_CONFIG = {};window.REIMU_CONFIG.clipboard_tips = {"success":{"zh-CN":"复制成功 (*^▽^*)","en":"Copy successfully (*^▽^*)"},"fail":{"zh-CN":"复制失败 (ﾟ⊿ﾟ)ﾂ","en":"Copy failed (ﾟ⊿ﾟ)ﾂ"},"copyright":{"enable":false,"count":50,"license_type":"by-nc-sa"}};window.REIMU_CONFIG.clipboard_tips.copyright.content = '本博客所有文章除特别声明外，均采用 BY-NC-SA 许可协议。转载请注明出处！';window.REIMU_CONFIG.outdate = {"enable":true,"daysAgo":180,"message":{"en":"This article was last updated on {time}. Please note that the content may no longer be applicable.","zh-CN":"本文最后更新于 {time}，请注意文中内容可能已不适用。","zh-TW":"本文最後更新於 {time}，請注意文中內容可能已不適用。","ja":"この記事は最終更新日：{time}。記載内容が現在有効でない可能性がありますのでご注意ください。","pt-BR":"Este artigo foi atualizado pela última vez em {time}. Observe que o conteúdo pode não ser mais aplicável."}};window.REIMU_CONFIG.code_block = {"expand":true};window.REIMU_CONFIG.base = 'https://jiuzero.github.io';window.REIMU_CONFIG.relative = '/';window.REIMU_CONFIG.i18n_languages = ["en"];</script>
+  <title>
+    DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控 | JiuZero&#39;s Blog
+  </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap" media="print" onload="this.media='all'">
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/regular.min.css" integrity="sha384-4qYppzjH8EiA+cGdaubu2vL7Rk8WGiqCSj7oRuP1uwtFWkfKNHD20lPfcrbQc8dU" crossorigin="anonymous">
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/solid.min.css" integrity="sha384-wbMWab3UDSPm2kvIgVOn&#x2F;d9KPTecgPU1+Nb3zoQrm&#x2F;oVu0EkPL6IaKinjbwW0rum" crossorigin="anonymous">
+
+    <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/brands.min.css" integrity="sha384-KTGeC2hIMzpeQakhsmzB9bZfhCD5xZZCgI1iZH6f/O457SxzlkzTQg/WXFNoi3ih" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v5-font-face.min.css" integrity="sha384-nJ1ThfldViXoLpJ6jlKcP2beas8BMbYq26SG9Hi8cH89bZi4RZ644v7helMCqJxd" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v4-font-face.min.css" integrity="sha384-UlkrhOIvZxJFd4MElSUp7ow6/RUeYKi/orfCZIRRiOENFuQPIAA3T3HjYfmBRhNq" crossorigin="anonymous">
+    
+<link rel="stylesheet" href="/css/loader.css">
+
+    <meta name="description" content="项目地址 ：github.com&#x2F;JiuZero&#x2F;dsqqbot  1. 项目简介DSQQBot是一个面向 QQ 的本地陪伴型 Agent。它通过 OneBot v11 连接 QQ，用 CDP 附着真实 Edge 或 Chrome，直接操作 DeepSeek 网页端。项目不调用官方 API，不需要 API Key，也没有 token 费用。 核心能力分为五类：  对话层支持联网搜索、深度思考和">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控">
+<meta property="og:url" content="https://jiuzero.github.io/en/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/index.html">
+<meta property="og:site_name" content="JiuZero&#39;s Blog">
+<meta property="og:description" content="项目地址 ：github.com&#x2F;JiuZero&#x2F;dsqqbot  1. 项目简介DSQQBot是一个面向 QQ 的本地陪伴型 Agent。它通过 OneBot v11 连接 QQ，用 CDP 附着真实 Edge 或 Chrome，直接操作 DeepSeek 网页端。项目不调用官方 API，不需要 API Key，也没有 token 费用。 核心能力分为五类：  对话层支持联网搜索、深度思考和">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig1.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig2.jpg">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig3.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig4.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig5.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig6.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig7.jpg">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig8.jpg">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig9.jpg">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig10.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig11.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig12.jpg">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig13.png">
+<meta property="article:published_time" content="2026-12-29T04:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-29T13:31:29.955Z">
+<meta property="article:author" content="JiuZero">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="tools">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig1.png">
+    <link rel="alternate" href="/atom.xml" title="JiuZero's Blog" type="application/atom+xml">
+    <link rel="shortcut icon" href="/images/favicon.ico">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.css" integrity="sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE" crossorigin="anonymous">
+      
+<link rel="stylesheet" href="https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.css" integrity="sha384-X7z7PUv2B67D8sPJyzDyGZSco1ADwmdI7ed4eCGtTKkClfyDFpPL9WgAn9XVr&#x2F;Io" crossorigin="anonymous">
+
+    
+<script src="https://npm.webcache.cn/pace-js@1.2.4/pace.min.js" integrity="sha384-k6YtvFUEIuEFBdrLKJ3YAUbBki333tj1CSUisai5Cswsg9wcLNaPzsTHDswp4Az8" crossorigin="anonymous"></script>
+
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@reimujs/aos@0.1.2/dist/aos.css" integrity="sha384-GMRP93c6Hkz9JVKGAuRR3nTS7M07RwPgTFenXiosjq2VbVgvdDNcz1g6Mkj8AONa" crossorigin="anonymous">
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+  <body>
+      <div id='loader'>
+    <div class="loading-left-bg loading-bg"></div>
+    <div class="loading-right-bg loading-bg"></div>
+    <div class="spinner-box">
+      <div class="loading-taichi ">
+          <img src="/images/loading.gif" alt="loading" />
+      </div>
+      <div class="loading-word">Loading...</div>
+    </div>
+  </div>
+  <script>
+    var time = null;
+    var loaderEl = document.getElementById('loader');
+    var startLoading = () => {
+      time = Date.now();
+      loaderEl.classList.remove("loading");
+    }
+    var hideLoader = () => {
+      document.body.style.overflow = 'auto';
+      loader.classList.add('loading');
+    };
+
+    var endLoading = () => {
+      if (!time) {
+        hideLoader();
+      } else {
+        if (Date.now() - time > 500) {
+          time = null;
+          hideLoader();
+        } else {
+          setTimeout(endLoading, 500 - (Date.now() - time));
+          time = null;
+        }
+      }
+    }
+    window.addEventListener('DOMContentLoaded', endLoading);
+    loaderEl.addEventListener('click', endLoading);
+  </script>
+<div id="copy-tooltip"></div>
+<div id="heatmap-tooltip"></div>
+
+
+    <div id="container">
+      <div id="wrap">
+        <div id="header-nav">
+  <nav id="main-nav" aria-label="Primary navigation">
+        <a class="main-nav-link-wrap" href="/en/">
+            <div class="main-nav-icon icon ">
+                  &#xf015;
+            </div>
+          <span class="main-nav-link">Home</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/en/archives">
+            <div class="main-nav-icon icon ">
+                  &#xf187;
+            </div>
+          <span class="main-nav-link">Archives</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/en/about">
+            <div class="main-nav-icon icon ">
+                  &#xf007;
+            </div>
+          <span class="main-nav-link">About</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/en/friend">
+            <div class="main-nav-icon icon ">
+                  &#xf500;
+            </div>
+          <span class="main-nav-link">Friend</span>
+        </a>
+    <a id="main-nav-toggle" class="nav-icon" aria-label="Toggle navigation" role="button"></a>
+  </nav>
+  <nav id="sub-nav" aria-label="Secondary navigation">
+      <a id="nav-rss-link" class="nav-icon" href="/atom.xml" title="RSS Feed" aria-label="RSS Feed" target="_blank"></a>
+      <a id="nav-search-btn" class="nav-icon popup-trigger" title="Search" aria-label="Search"></a>
+  </nav>
+    <nav id="i18n-nav" aria-label="Language selection">
+      <div class="custom-dropdown">
+        <div class="select-selected" id="select-selected" role="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language menu">
+          <span id="nav-language-btn" class="nav-icon" style="padding: 0 20px 0 0"></span>
+          <span id="selected-lang">English</span>
+        </div>
+        <ul class="select-items" id="select-items" role="listbox" aria-label="Languages">
+            <li data-value="zh-CN" role="option" aria-selected="false">简体中文</li>
+            <li data-value="en" role="option" class="selected" aria-selected="true">English</li>
+        </ul>
+      </div>
+      <script>
+        var selectSelected = document.getElementById("select-selected");
+        var selectedLang = document.getElementById("selected-lang");
+        var selectItems = document.getElementById("select-items");
+        var selectOptions = selectItems.querySelectorAll("li");
+
+        selectSelected.addEventListener("click", () => {
+          selectItems.classList.toggle("show");
+          var expanded = selectSelected.getAttribute("aria-expanded") === "true";
+          selectSelected.setAttribute("aria-expanded", (!expanded).toString());
+        });
+
+        selectOptions.forEach((item) => {
+          item.addEventListener("click", () => {
+            const langMap = {};
+              langMap['zh-CN'] = '/2026/12/29/DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控/';
+              langMap['en'] = '/en/2026/12/29/DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控/';
+            selectedLang.textContent = item.textContent;
+            selectItems.classList.remove("show");
+            selectOptions.forEach((option) => {
+              option.classList.remove("selected");
+            });
+            item.classList.add("selected");
+            window.location = langMap[item.dataset.value];
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          if (!event.target.closest(".custom-dropdown")) {
+            selectItems.classList.remove("show");
+            selectSelected.setAttribute("aria-expanded", "false");
+          }
+        });
+      </script>
+    </nav>
+</div>
+<header id="header" aria-label="Site header">
+    <picture></picture>
+    <img  fetchpriority="high" src="https://cdn.8845.top/p/pc/t01df279d565b775571.webp" alt="DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控">
+  <div id="header-outer">
+    <div id="header-title">
+          <span id="logo">
+            <h1 data-aos="slide-up">DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控</h1>
+          </span>
+        <h2 id="subtitle-wrap" data-aos="slide-down">
+        </h2>
+    </div>
+  </div>
+</header>
+
+        <div id="content" aria-label="Page content"  class="sidebar-right" >
+          <aside id="sidebar" aria-label="Sidebar">
+  <div class="sidebar-wrapper-container sticky">
+  <div class="sidebar-wrapper">
+    <div class="sidebar-wrap" data-aos="fade-up">
+          <div class="sidebar-toc-sidebar"><h3 class="toc-title">Contents</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">1. 项目简介</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">2. 功能全景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">3. 核心功能详解</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.1.</span> <span class="toc-text">3.1 人格与长期记忆</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.2.</span> <span class="toc-text">3.2 自主生活与主动会话</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.3.</span> <span class="toc-text">3.3 聊天体验与多模态</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.4.</span> <span class="toc-text">3.4 社交与 QQ 空间</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.5.</span> <span class="toc-text">3.5 工具系统与权限边界</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.6.</span> <span class="toc-text">3.6 抗风控（同时面向QQ与Deepseek网页端）与可靠性</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">4. 结构设计简述</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">5. 参考项目</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">6. 使用与部署</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">6.1.</span> <span class="toc-text">6.1 环境准备</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">6.2.</span> <span class="toc-text">6.2 部署步骤</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">6.3.</span> <span class="toc-text">6.3 常用命令</span></a></li></ol></li></ol>
+</div>
+</div>
+          <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>Post</div>
+    <div class="sidebar-state-number">87</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>Category</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>Tag</div>
+    <div class="sidebar-state-number">17</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/" aria-label="Home"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">Home</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/archives" aria-label="Archives"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">Archives</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/about" aria-label="About"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">About</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/friend" aria-label="Friend"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">Friend</div>
+      </div>
+</div>
+</div>
+          <div class="sidebar-btn-wrapper" style="position:static">
+            <div class="sidebar-toc-btn current"></div>
+            <div class="sidebar-common-btn"></div>
+          </div>
+    </div>
+  </div>
+  <div class="sidebar-widget">
+  </div>
+  </div>
+</aside>
+
+          <section id="main" aria-label="Main content"><article id="post-DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控" class="h-entry article" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-inner" data-aos="fade-up">
+    <div class="article-meta">
+      <div class="article-date">
+  <span class="article-date-link icon-calendar" data-aos="zoom-in">
+    <time datetime="2026-12-29T04:00:00.000Z" itemprop="datePublished">2026-12-29</time>
+    <time style="display: none;" id="post-update-time">2026-12-29</time>
+  </span>
+    <span class="article-date-link icon-calendar-plus" data-aos="zoom-in">
+      <time datetime="2026-12-29T13:31:29.955Z" itemprop="dateModified">2026-12-29</time>
+    </span>
+</div>
+
+    </div>
+    
+    <div class="hr-line"></div>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+        <div class="warning custom-block" id="outdate-blockquote" style="display: none;">
+          <p class="custom-block-title">WARNING</p>
+          <p></p>
+        </div>
+        <p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig1.png" alt="DSQQBot 项目封面图"></p>
+<blockquote>
+<p>项目地址 ：<code>github.com/JiuZero/dsqqbot</code></p>
+</blockquote>
+<h2><span id="1-项目简介">1. 项目简介</span></h2><p><strong>DSQQBot</strong>是一个面向 QQ 的本地陪伴型 Agent。它通过 OneBot v11 连接 QQ，用 CDP 附着真实 Edge 或 Chrome，直接操作 DeepSeek 网页端。项目不调用官方 API，不需要 API Key，也没有 token 费用。</p>
+<p>核心能力分为五类：</p>
+<ul>
+<li>对话层支持联网搜索、深度思考和朗读，多个会话可以共用一个对话</li>
+<li>人格层有角色卡、记忆账本、时间线、心智库、日记和杂记，记忆支持三档衰减、检索、反思与退役评审</li>
+<li>生活层会定时冒念头、沉默后主动搭话、发空间动态、学群聊黑话。交互层支持合并窗口、引用解析、图片 OCR、语音转文字、语音发送、文件附件和网页截图</li>
+<li>工程层提供权限审批、出站审计、拟人作息、风控冷却、熔断重试、单实例锁和十三套离线测试</li>
+</ul>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig2.jpg" alt="DSQQBot 运行架构"></p>
+<p>项目要求 Python3，只依赖 playwright 和 websockets，代码分为 qq、brain、persona、tools、safety 五层，支持 Windows、macOS 和 Linux。</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig3.png" alt="DSQQBot 功能全景"></p>
+<h2><span id="2-功能全景">2. 功能全景</span></h2><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>能做什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>对话大脑</td>
+<td>接入 DeepSeek 网页端，支持联网搜索、深度思考与朗读</td>
+</tr>
+<tr>
+<td>人格记忆</td>
+<td>角色卡、记忆账本、完整时间线、心智库、日记、杂记、闹钟</td>
+</tr>
+<tr>
+<td>自主生活</td>
+<td>定时念头、沉默搭话、空间冒泡、黑话学习、好友动态浏览</td>
+</tr>
+<tr>
+<td>聊天体验</td>
+<td>合并窗口、拟人打字、分条发送、引用解析、表情包、戳一戳</td>
+</tr>
+<tr>
+<td>多模态</td>
+<td>图片 OCR、语音转文字、语音发送、文件附件、网页截图阅读</td>
+</tr>
+<tr>
+<td>社交空间</td>
+<td>好友申请、主动退群、资料修改、QQ 空间说说与互动</td>
+</tr>
+<tr>
+<td>工具系统</td>
+<td>命令执行、截屏、发图、传文件、读网页、网关扩展调用</td>
+</tr>
+<tr>
+<td>安全风控</td>
+<td>权限审批、出站审计、拟人作息、冷却、熔断、单实例锁</td>
+</tr>
+</tbody></table>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig4.png" alt="DSQQBot 核心功能模块"></p>
+<h2><span id="3-核心功能详解">3. 核心功能详解</span></h2><h3><span id="31-人格与长期记忆">3.1 人格与长期记忆</span></h3><p>角色卡 config&#x2F;role.md 定义她的性格、口头禅和称呼习惯。称呼会绑定具体身份，不会把主人错叫成别人。</p>
+<p>记忆分为三层。账本按人记录特征、事实、话题和待办。对话流保存完整时间线，随时可以回查。心智库负责长期记忆的沉淀和衰减。</p>
+<p>心智库在 v0.23 加入，用独立数据库存储长期记忆。一句判断句就是一条记忆，分易逝、待证、核心三档。有用的记忆会逐级升档，到了核心档就不会忘。长期不用也没人想起来的记忆会慢慢淡出。每轮对话前，系统用当前消息检索相关旧记忆，再放回上下文。聊够轮数或静默一段时间后，她会反思一次，把新的认识记下来。每天还有一次退役评审，把快忘掉的旧账列出来，由她决定留还是删。（以达到类似于人体的遗忘与记忆设计）</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig5.png" alt="心智库记忆分层机制"></p>
+<p>除了记忆，她还会写公开日记和私密日记，维护自己的杂记本。她能给自己定闹钟，也能用 sleep 工具决定什么时候休息。我在Agent设计中也一直追求面向AI的高自主性（包括但不限于Aether、FirmAudit2），AI的决策才更能反映其对自我&#x2F;外部行为的认知。</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig6.png" alt="日记与杂记功能"></p>
+<h3><span id="32-自主生活与主动会话">3.2 自主生活与主动会话</span></h3><p>她不是被动等消息的问答机，有自己的生活节奏。</p>
+<ul>
+<li><p>每 2.5 小时可能冒出一个念头，每天最多六次</p>
+</li>
+<li><p>主人沉默超过三小时后才可能主动开口，沉默越久概率越高，每天最多三次，夜里不打扰</p>
+</li>
+<li><p>每 8 小时可能去 QQ 空间冒个泡</p>
+</li>
+<li><p>每 24 小时整理一次杂记本</p>
+</li>
+<li><p>每 6 小时看一次群聊摘录，把不懂的黑话记进词库，每天最多两次</p>
+</li>
+<li><p>每 6 小时翻一批好友动态，点赞还是评论由她自己定</p>
+</li>
+<li><p>每天二十三点四十提醒写日记，当天写过就不再提醒</p>
+</li>
+</ul>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig7.jpg" alt="自主生活节奏"></p>
+<h3><span id="33-聊天体验与多模态">3.3 聊天体验与多模态</span></h3><p>群聊和私聊的连续消息会进十秒合并窗口。窗口里来了新消息就重新计时，攒满十二条马上处理，防止她抢答。</p>
+<p>每条消息都带时间戳和昵称标签。引用会解析成谁说了什么，@ 会解析成群名片。经典表情会带上情绪，戳一戳会单独提示，折叠的聊天记录也能展开看。</p>
+<p>多模态能力覆盖文本以外的内容。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>图片</td>
+<td>调用网关 OCR 识别文字，变成带文字说明的图片占位，每条消息最多两张</td>
+</tr>
+<tr>
+<td>语音消息</td>
+<td>调用网关语音转文字接口，以文字形式进入上下文，不支持时回退占位</td>
+</tr>
+<tr>
+<td>语音发送</td>
+<td>对方说念一下或发语音时，抓取网页端朗读音频，封装成 Ogg Opus 发出</td>
+</tr>
+<tr>
+<td>聊天文件</td>
+<td>txt、pdf、docx 自动下载并转成附件，其他格式给出明确说明</td>
+</tr>
+<tr>
+<td>分享卡片</td>
+<td>自动提取标题、摘要与链接</td>
+</tr>
+<tr>
+<td>网页链接</td>
+<td>read_url 用浏览器真实打开并截图给她看，打不开再退回抓取文字</td>
+</tr>
+<tr>
+<td>深度思考</td>
+<td>deep_think 工具让她按需调用网页端深度思考能力</td>
+</tr>
+</tbody></table>
+<p>回复会模拟中文输入法的打字节奏，分块输入，带少量故意打错。一条回复可能拆成几条发，中间随机停顿，深夜自动放慢。回复里可以嵌表情包名、经典表情和戳一戳。别人发来的好图，她能自己收进柜子并起名。</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig8.jpg" alt="聊天体验与多模态能力"><br><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig9.jpg" alt="消息处理效果"></p>
+<h3><span id="34-社交与-qq-空间">3.4 社交与 QQ 空间</span></h3><p>社交动作大多交给她自己处理。</p>
+<ul>
+<li><p>好友申请会摆到她面前，由她决定通过还是拒绝，通过时可以写备注</p>
+</li>
+<li><p>待不下去的群可以自己退，理由会记给主人看</p>
+</li>
+<li><p>可以改昵称、群名片、头像、个性签名与在线状态</p>
+</li>
+<li><p>可以分享名片、给资料卡点赞、给消息贴表情回应</p>
+</li>
+<li><p>QQ 空间支持发说说、看自己或别人的说说、翻好友动态、点赞、评论并配表情包图</p>
+</li>
+<li><p>SnowLuma 的扩展接口通过 gw_call 工具透传，危险动作内置拒绝</p>
+</li>
+</ul>
+<p>群管理与群文件属于高风险能力，默认关闭，主人显式打开之后才能使用。</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig10.png" alt="社交与 QQ 空间能力"><br><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig11.png" alt="QQ 空间互动效果"></p>
+<h3><span id="35-工具系统与权限边界">3.5 工具系统与权限边界</span></h3><p>她每轮回复是一个 JSON 对象。say 是要说的话，tool 是要调用的工具，args 是参数。工具结果用固定标签回传，模型能分清哪段是工具返回的。</p>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>包含工具</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>本机操作</td>
+<td>run_ps、screenshot、send_image、upload_file、get_env</td>
+</tr>
+<tr>
+<td>记忆与自我</td>
+<td>remember、read_memory、write_diary、read_logs、mind、recall、edit_notes、timer、sleep</td>
+</tr>
+<tr>
+<td>社交互动</td>
+<td>leave_group、friend_request、self_profile、friends、share_card、profile_like、react_msg</td>
+</tr>
+<tr>
+<td>QQ 空间</td>
+<td>qzone_post、qzone_my_posts、qzone_user_posts、qzone_feeds、qzone_like、qzone_comment、qzone_like_recent、qzone_msg_detail、qzone_msg_right</td>
+</tr>
+<tr>
+<td>内容理解</td>
+<td>read_url、read_forward、collect_sticker、slang_learn、deep_think</td>
+</tr>
+<tr>
+<td>网关扩展</td>
+<td>gw_call、media、group_admin、group_file</td>
+</tr>
+</tbody></table>
+<p>权限按风险划分。跑命令、截屏、发本地图片、上传本地文件只允许主人在私聊里使用。run_ps 和 read_url 必须写 reason，并经主人审批，五分钟没回应就拒绝。PowerShell 有 auto、confirm、off 三档，高危命令黑名单在任何档位都直接拒绝。</p>
+<p>她发出的每句话都要过出站审计。本机路径、凭据这类内容会被拦下替换。私聊非主人时误称老大或老爸，会自动换成对方昵称并记告警。上传人格包前，记忆和流水会逐行清洗，命中暴露词或六位以上数字的行直接丢弃。</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig12.jpg" alt="工具系统与权限边界"></p>
+<h3><span id="36-抗风控同时面向qq与deepseek网页端与可靠性">3.6 抗风控（同时面向QQ与Deepseek网页端）与可靠性</span></h3><ul>
+<li>长期挂网页端，风控躲不开；作息、节奏两头处理。</li>
+<li>打字按成词节奏；每天随机走开2–3次，每次20–70分钟；保活每45–100分钟随机开首页</li>
+<li>撞服务端限制就冷却：45分钟起步，连续命中翻倍，最长6小时；冷却期零请求</li>
+<li>发送侧：熔断器＋待发队列；连续3次失败熔断180秒；失败消息回队列重试</li>
+<li>Windows单实例探活：OpenProcess查退出码，替代旧Ctrl+C写法，避免打断运行实例</li>
+</ul>
+<h2><span id="4-结构设计简述">4. 结构设计简述</span></h2><p>项目按职责分五层，把大脑、人格、身体和安全拆开，各自独立维护。</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>主要职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>qq&#x2F;</td>
+<td>OneBot v11 传输层，负责收发消息、消息段解析与 QQ 空间</td>
+</tr>
+<tr>
+<td>brain&#x2F;</td>
+<td>浏览器大脑，负责 CDP 附着、登录、收发轮询、语音抓流与抗风控</td>
+</tr>
+<tr>
+<td>persona&#x2F;</td>
+<td>人格层，负责角色卡、记忆、心智库、日记、唤醒、拟人化与自主生活</td>
+</tr>
+<tr>
+<td>tools&#x2F;</td>
+<td>统一 JSON 回复协议与内置工具</td>
+</tr>
+<tr>
+<td>safety&#x2F;</td>
+<td>权限审批、出站审计、熔断限速与作息节奏</td>
+</tr>
+</tbody></table>
+<p>一条消息的链路很简单。QQ 消息进网关，唤醒层判断是不是叫她，合并窗口收齐连续消息，组装人格包和记忆后交给网页端。回复解析成文字或工具调用，过完出站审计和拟人化拆分，再发回 QQ。自主生活和主动会话也走这条路，只是入口换成了内部事件。</p>
+<p><img src="/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/dsqqbot_images/fig13.png" alt="五层项目结构"></p>
+<h2><span id="5-参考项目">5. 参考项目</span></h2><p>项目设计参考了以下开源项目和方案，核心机制均按本项目架构重写。</p>
+<table>
+<thead>
+<tr>
+<th>参考项目</th>
+<th>核心设计</th>
+<th>本项目借鉴</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EAgent</td>
+<td>用 CDP 操作网页端，发送前随机延迟，PowerShell 执行确认，长结果转文件上传</td>
+<td>浏览器大脑流程、抗风控参数、命令审批</td>
+</tr>
+<tr>
+<td>ai-companion-kit</td>
+<td>传输、唤醒、大脑、角色、记忆、拟人化、日记、自主生活的分层架构</td>
+<td>人格层划分与数据格式，用 Python 重写</td>
+</tr>
+<tr>
+<td>astrbot_plugin_angel_memory</td>
+<td>三档衰减、BM25 检索、短 ID、退役评审、反思协议</td>
+<td>心智库核心机制，执行通道按本项目重做</td>
+</tr>
+<tr>
+<td>deepseek-web-harness</td>
+<td>选择器、会话 URL 恢复、模式开关</td>
+<td>交叉验证网页端自动化路线</td>
+</tr>
+<tr>
+<td>qq-bridge</td>
+<td>角色设定、黑话本、引用解析、出站审计、转发阅读</td>
+<td>群聊体验、安全细节与角色设定</td>
+</tr>
+<tr>
+<td>livingmemory</td>
+<td>记忆算法、工程防御</td>
+<td>记忆检索与分层设计参考</td>
+</tr>
+<tr>
+<td>无头浏览器检测规避方案</td>
+<td>三条浏览器启动路径对比、CDP 接缝说明</td>
+<td>选定真实 Edge 加 CDP 附着，补充指纹自检</td>
+</tr>
+</tbody></table>
+<h2><span id="6-使用与部署">6. 使用与部署</span></h2><h3><span id="61-环境准备">6.1 环境准备</span></h3><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Python</td>
+<td>3.11 及以上版本</td>
+</tr>
+<tr>
+<td>浏览器</td>
+<td>系统自带 Edge 或 Chrome，无需额外下载</td>
+</tr>
+<tr>
+<td>第三方依赖</td>
+<td>playwright、websockets，其余均为标准库</td>
+</tr>
+<tr>
+<td>OneBot 网关</td>
+<td>推荐 SnowLuma，也支持 NapCat 与 Lagrange</td>
+</tr>
+<tr>
+<td>QQ 账号</td>
+<td>用于机器人登录与日常活动</td>
+</tr>
+<tr>
+<td>DeepSeek 账号</td>
+<td>首次启动后扫码登录一次</td>
+</tr>
+<tr>
+<td>运行平台</td>
+<td>Windows、macOS、Linux</td>
+</tr>
+</tbody></table>
+<h3><span id="62-部署步骤">6.2 部署步骤</span></h3><ol>
+<li>从项目地址克隆代码并进入 dsqqbot 目录</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">cd dsqqbot</span><br></pre></td></tr></table></figure>
+
+<ol start="2">
+<li>创建虚拟环境（可选）并安装依赖</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">python -m venv .venv</span><br><span class="line">.venv\Scripts\activate</span><br><span class="line">pip install -r requirements.txt</span><br></pre></td></tr></table></figure>
+
+<p>Linux 或 macOS 将激活命令替换为 <code>source .venv/bin/activate</code>。</p>
+<ol start="3">
+<li>准备配置文件</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">cp config/config.example.json config/config.json</span><br></pre></td></tr></table></figure>
+
+<p>填写以下必填项，配置文件支持 JSONC 注释。</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bot.ownerIds</code></td>
+<td>主人 QQ 号列表，决定唤醒优先级与审批权限</td>
+</tr>
+<tr>
+<td><code>onebot.wsUrl</code></td>
+<td>网关 WebSocket 地址，本地默认端口 3001</td>
+</tr>
+<tr>
+<td><code>onebot.httpUrl</code></td>
+<td>网关 HTTP 地址，本地默认端口 3000</td>
+</tr>
+<tr>
+<td><code>onebot.accessToken</code></td>
+<td>HTTP 服务的 token</td>
+</tr>
+<tr>
+<td><code>onebot.wsAccessToken</code></td>
+<td>WebSocket 服务的 token，单 token 网关留空即可</td>
+</tr>
+</tbody></table>
+<ol start="4">
+<li>启动 OneBot 网关</li>
+</ol>
+<p>在 SnowLuma 中分别启用 HTTP 与 WebSocket 服务端，扫码登录机器人 QQ 号，确认两个 token 已填入配置文件。</p>
+<ol start="5">
+<li>启动 DSQQBot</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python -m dsqqbot</span><br></pre></td></tr></table></figure>
+
+<p>Windows 也可以直接双击 <code>tools\启动.bat</code>，脚本会自动创建虚拟环境并安装依赖。</p>
+<ol start="6">
+<li>登录大脑</li>
+</ol>
+<p>在 QQ 私聊中向机器人发送 <code>/login</code>，在弹出的浏览器窗口内登录 DeepSeek 网页版。登录态保存在 <code>browser-profile/</code> 目录，重启后仍然有效。</p>
+<ol start="7">
+<li>验证运行状态</li>
+</ol>
+<p>私聊发送 <code>/status</code> 查看会话映射、登录态与风控状态，发送 <code>/指纹</code> 检查浏览器指纹。日志位于 <code>logs/dsqqbot-*.log</code>。</p>
+<h3><span id="63-常用命令">6.3 常用命令</span></h3><p>所有命令仅主人在私聊中可用。</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/login</code></td>
+<td>重推登录二维码或手动点火大脑</td>
+</tr>
+<tr>
+<td><code>/status</code></td>
+<td>查看运行状态、会话映射、冷却与今日轮次</td>
+</tr>
+<tr>
+<td><code>/newchat [会话key]</code></td>
+<td>强制开启新的 DeepSeek 对话</td>
+</tr>
+<tr>
+<td><code>/tool &lt;名&gt; on|off</code></td>
+<td>运行时开关某个工具</td>
+</tr>
+<tr>
+<td><code>/ps auto|confirm|off</code></td>
+<td>切换 PowerShell 安全档</td>
+</tr>
+<tr>
+<td><code>/diary</code></td>
+<td>查看她最近的日记</td>
+</tr>
+<tr>
+<td><code>/log [n]</code></td>
+<td>查看主人流水，默认十条</td>
+</tr>
+<tr>
+<td><code>/主动 on|off|状态</code></td>
+<td>开关主动会话并查看状态</td>
+</tr>
+<tr>
+<td><code>/risk</code></td>
+<td>查看风控与作息状态，可手动解除冷却</td>
+</tr>
+<tr>
+<td><code>/rest [分钟]</code></td>
+<td>让她休息指定时长</td>
+</tr>
+<tr>
+<td><code>/wake</code></td>
+<td>提前结束睡眠并处理积压消息</td>
+</tr>
+<tr>
+<td><code>/stop</code> 与 <code>/resume</code></td>
+<td>急停与恢复</td>
+</tr>
+<tr>
+<td><code>/y</code> 与 <code>/n</code></td>
+<td>确认或拒绝一次待审批操作</td>
+</tr>
+<tr>
+<td><code>/指纹</code></td>
+<td>检查浏览器指纹</td>
+</tr>
+<tr>
+<td><code>/quit</code></td>
+<td>优雅退出程序</td>
+</tr>
+<tr>
+<td><code>/help</code></td>
+<td>查看命令列表</td>
+</tr>
+</tbody></table>
+
+    </div>
+    <footer class="article-footer">
+        <a class="article-category-link" href="/en/categories/%E5%85%B6%E4%BB%96/" title="其他" data-aos="zoom-in">其他</a>
+
+        <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/en/tags/AI/" rel="tag" title="AI">AI</a></li><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/en/tags/Python/" rel="tag" title="Python">Python</a></li><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/en/tags/tools/" rel="tag" title="tools">tools</a></li></ul>
+
+    </footer>
+  </div>
+    <nav id="article-nav" aria-label="Article navigation" data-aos="fade-up">
+    <div class="article-nav-link-wrap right">
+        <img data-src="https://cdn.8845.top/p/pc/20260706_093320_6bb8de21eae7.webp" data-sizes="auto" alt="FirmwareLoom：面向固件包获取的插件化与 JSON 输出结构外部拓展设计（FirmAudit2自动化固件审计流组件）" class="lazyload">
+      <a href="/en/2026/12/29/FirmwareLoom%EF%BC%9A%E9%9D%A2%E5%90%91%E5%9B%BA%E4%BB%B6%E5%8C%85%E8%8E%B7%E5%8F%96%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E4%B8%8E%20JSON%20%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%84%E5%A4%96%E9%83%A8%E6%8B%93%E5%B1%95%E8%AE%BE%E8%AE%A1%EF%BC%88FirmAudit2%E8%87%AA%E5%8A%A8%E5%8C%96%E5%9B%BA%E4%BB%B6%E5%AE%A1%E8%AE%A1%E6%B5%81%E7%BB%84%E4%BB%B6%EF%BC%89/" aria-label="Next: FirmwareLoom：面向固件包获取的插件化与 JSON 输出结构外部拓展设计（FirmAudit2自动化固件审计流组件）"  title="Next: FirmwareLoom：面向固件包获取的插件化与 JSON 输出结构外部拓展设计（FirmAudit2自动化固件审计流组件）"></a>
+      <div class="article-nav-caption">Next</div>
+      <h3 class="article-nav-title">
+          FirmwareLoom：面向固件包获取的插件化与 JSON 输出结构外部拓展设计（FirmAudit2自动化固件审计流组件）
+      </h3>
+    </div>
+  </nav>
+
+</article>
+
+  <section id="comments" data-aos="fade-up">
+    <div class="comment-header">
+        
+      <h2 class="comment-title">Leave a comment</h2>
+      <div class="comment-selector">
+        <div class="comment-selector-wrap">
+            <div class="selector-item" data-selector="gitalk">
+              <span>gitalk</span>
+            </div>
+        </div>
+      </div>
+    </div>
+    <div class="comment-content">
+          <div class="comment gitalk-comment" data-aos="fade-up"
+            id="gitalk-comment">
+          </div>
+    </div>
+  </section>
+
+</section>
+        </div>
+        <footer id="footer" aria-label="Site footer">
+  <div style="width: 100%; overflow: hidden">
+    <div class="footer-line"></div>
+  </div>
+  <div id="footer-info">
+    <div>
+      <span class="icon-copyright"></span>
+        2026
+        <span class="footer-info-sep "></span>
+      JiuZero
+    </div>
+      <div>
+        Powered by&nbsp;<a href="https://hexo.io/" rel="noopener nofollow noreferrer" target="_blank">Hexo</a>&nbsp;
+        Theme.<a href="https://github.com/D-Sketon/hexo-theme-reimu" rel="noopener nofollow noreferrer" target="_blank">Reimu</a>
+      </div>
+      <div>
+        <span class="icon-brush"></span>
+        36.9k
+        &nbsp;|&nbsp;
+        <span class="icon-coffee"></span>
+        03:50
+      </div>
+      <div>
+        <span class="icon-eye"></span>
+        <span id="busuanzi_container_site_pv">Number of visits&nbsp;<span id="busuanzi_value_site_pv"></span></span>
+        &nbsp;|&nbsp;
+        <span class="icon-user"></span>
+        <span id="busuanzi_container_site_uv">Number of visitors&nbsp;<span id="busuanzi_value_site_uv"></span></span>
+      </div>
+  </div>
+</footer>
+
+          <div class="sidebar-top">
+            <div class="sidebar-top-taichi rotate"></div>
+            <div class="arrow-up"></div>
+          </div>
+        <div id="mask" class="hide"></div>
+      </div>
+      <nav id="mobile-nav" aria-label="Mobile navigation">
+  <div class="sidebar-wrap">
+        <div class="sidebar-toc-sidebar"><h3 class="toc-title">Contents</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">1. 项目简介</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">2. 功能全景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">3. 核心功能详解</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.1.</span> <span class="toc-text">3.1 人格与长期记忆</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.2.</span> <span class="toc-text">3.2 自主生活与主动会话</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.3.</span> <span class="toc-text">3.3 聊天体验与多模态</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.4.</span> <span class="toc-text">3.4 社交与 QQ 空间</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.5.</span> <span class="toc-text">3.5 工具系统与权限边界</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">3.6.</span> <span class="toc-text">3.6 抗风控（同时面向QQ与Deepseek网页端）与可靠性</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">4. 结构设计简述</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">5. 参考项目</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">6. 使用与部署</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">6.1.</span> <span class="toc-text">6.1 环境准备</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">6.2.</span> <span class="toc-text">6.2 部署步骤</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">6.3.</span> <span class="toc-text">6.3 常用命令</span></a></li></ol></li></ol>
+</div>
+</div>
+        <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>Post</div>
+    <div class="sidebar-state-number">87</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>Category</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>Tag</div>
+    <div class="sidebar-state-number">17</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/" aria-label="Home"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">Home</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/archives" aria-label="Archives"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">Archives</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/about" aria-label="About"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">About</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/friend" aria-label="Friend"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">Friend</div>
+      </div>
+</div>
+</div>
+  </div>
+      <div class="sidebar-btn-wrapper">
+        <div class="sidebar-toc-btn current"></div>
+        <div class="sidebar-common-btn"></div>
+      </div>
+</nav>
+
+    </div>
+      <div class="site-search">
+        <div class="reimu-popup popup">
+          <div class="reimu-search">
+            <div class="reimu-search-input-icon"></div>
+            <div id="reimu-search-input"></div>
+            <div class="popup-btn-close"></div>
+          </div>
+          <div class="reimu-results">
+            <div id="reimu-stats"></div>
+            <div id="reimu-hits"></div>
+            <div id="reimu-pagination" class="reimu-pagination"></div>
+          </div>
+          <img class="reimu-bg" src="/images/reimu.png" loading="lazy" decoding="async" fetchpriority="low"/>
+        </div>
+      </div>
+    
+<script src="https://npm.webcache.cn/lazysizes@5.3.2/lazysizes.min.js" integrity="sha384-3gT&#x2F;vsepWkfz&#x2F;ff7PpWNUeMzeWoH3cDhm&#x2F;A8jM7ouoAK0&#x2F;fP&#x2F;9bcHHR5kHq2nf+e" crossorigin="anonymous"></script>
+
+
+<script src="https://npm.webcache.cn/clipboard@2.0.11/dist/clipboard.min.js" integrity="sha384-J08i8An&#x2F;QeARD9ExYpvphB8BsyOj3Gh2TSh1aLINKO3L0cMSH2dN3E22zFoXEi0Q" crossorigin="anonymous"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  
+<script src="/js/aos.js"></script>
+
+  <script>
+    var aosInit = () => {
+      AOS.init({
+        duration: 1000,
+        easing: "ease",
+        once: true,
+        offset: 50,
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', aosInit);
+    } else {
+      aosInit();
+    }
+  </script>
+
+
+<script src="/js/pjax_script.js" data-pjax></script>
+
+
+  
+<script src="/js/generator_search.js" defer></script>
+
+
+
+  <script>
+    var setupFirework = () => {
+      if (!false || !window.matchMedia('(max-width: 768px)').matches) {
+        window.firework && window.firework(JSON.parse('{"excludeElements":["a","button"],"particles":[{"shape":"circle","move":["emit"],"easing":"easeOutExpo","colors":["var(--red-1)","var(--red-2)","var(--red-3)","var(--red-4)"],"number":20,"duration":[1200,1800],"shapeOptions":{"radius":[16,32],"alpha":[0.3,0.5]}},{"shape":"circle","move":["diffuse"],"easing":"easeOutExpo","colors":["var(--red-0)"],"number":1,"duration":[1200,1800],"shapeOptions":{"radius":20,"alpha":[0.2,0.5],"lineWidth":6}}]}'));
+      }
+    }
+  </script>
+  
+<script src="https://npm.webcache.cn/mouse-firework@0.2.0/dist/index.umd.js" integrity="sha384-qi9WggRt19tv8Vc7pCHW3ulMNLwrn515zaLEWZjl1px07vz8+pUoWX8n1rgq282T" crossorigin="anonymous" onload="setupFirework()" defer></script>
+
+
+
+
+
+  
+<script src="https://npm.webcache.cn/quicklink@3.0.1/dist/quicklink.umd.js" integrity="sha384-caMDqvgav&#x2F;HWdEYQU1QRRHMLleigpL1YHAG0m371DhzfL8rRzUyOb+bEHtwlmYjD" crossorigin="anonymous"></script>
+
+  <script data-pjax>
+    window.quicklink?.listen({
+      timeout: 3000,
+      priority: true,
+      ignores: []
+    });
+  </script>
+
+<div id="lazy-script">
+  <div>
+      
+      
+      <script data-pjax>
+        window.REIMU_POST = {
+          author: "JiuZero",
+          title: "DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控",
+          url: "https://jiuzero.github.io/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/",
+          excerpt: "",
+          description: "",
+          stripContent: "  项目地址 ：github.com/JiuZero/dsqqbot  1. 项目简介DSQQBot是一个面向 QQ 的本地陪伴型 Agent。它通过 OneBot v11 连接 QQ，用 CDP 附着真实 Edge 或 Chrome，直接操作 DeepSeek 网页端。项目不调用官方 API，不需要 API Key，也没有 token 费用。 核心能力分为五类：  对话层支持联网搜索、深度思考和朗读，多个会话可以共用一个对话 人格层有角色卡、记忆账本、时间线、心智库、日记和杂记，记忆支持三档衰",
+          date: "Tue Dec 29 2026 12:00:00 GMT+0800",
+          updated: "Tue Dec 29 2026 21:31:29 GMT+0800",
+          cover: "https://cdn.8845.top/p/pc/t01df279d565b775571.webp",
+        };
+      </script>
+        
+<script src="/js/insert_highlight.js" data-pjax></script>
+
+      
+<script src="/js/tabs.js" data-pjax defer></script>
+
+      <script type="module" data-pjax>
+        (async () => {
+          const PhotoSwipeLightbox = (await safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe-lightbox.esm.min.js", "sha384-DiL6M/gG+wmTxmCRZyD1zee6lIhawn5TGvED0FOh7fXcN9B0aZ9dexSF/N6lrZi/")).default;
+          const initPswp = (gallery, children) => {
+            if (_$$(`${gallery} ${children}`).length > 0) {
+              new PhotoSwipeLightbox({
+                gallery,
+                children,
+                pswpModule: () => safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.esm.min.js", "sha384-WkkO3GCmgkC3VQWpaV8DqhKJqpzpF9JoByxDmnV8+oTJ7m3DfYEWX1fu1scuS4+s")
+              }).init();
+            }
+          }
+          const pswp = () => {
+            initPswp('.article-entry', 'a.article-gallery-item');
+            initPswp('.article-gallery', 'a.article-gallery-item');
+          }
+          pswp();
+        })();
+      </script>
+        
+
+<script data-pjax>
+  var loadScript = (src, integrity) => {
+    const script = document.createElement('script');
+    script.src = src;
+    if (integrity) script.integrity = integrity;
+    script.crossOrigin = 'anonymous';
+    return script;
+  };
+
+  var commentConfigKeys = ["gitalk"];
+  var commentConfig = {
+    gitalk: {
+      enable: true,
+      load: () => {
+        const container = document.querySelector('.gitalk-comment');
+        if (!container) return;
+        container.style.display = 'block';
+
+        const script = loadScript(
+          'https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.min.js',
+          'sha384-kspnZUWBoSWwoJHa0hBCXYbHGbhvU/lcEH5O8eVbSDhbPwsiVUTp/aGX/z/5EuMA'
+        );
+
+        script.onload = () => {
+            initGitalk();
+        }
+        document.head.appendChild(script);
+
+        function initGitalk() {
+          var gitalkId = location.pathname;
+          var gitalk = new Gitalk({
+            clientID: 'Ov23liKvGhx1da2qgEDL',
+            clientSecret: '67ac978699f8e6cbcad70bca3e05b47ee7042f41',
+            repo: 'jiuzero.github.io',
+            owner: 'jiuzero',
+            admin: ["jiuzero"],
+            id: gitalkId,
+            distractionFreeMode: false,
+            language: document.documentElement.lang || 'en',
+          })
+          gitalk.render('gitalk-comment');
+        }
+      }
+    },
+  }
+  commentConfig.enable = commentConfigKeys.some(key => commentConfig[key].enable);
+
+  var defaultComment = '';
+  if (commentConfig.enable) {
+    // 1. 首先检查localStorage中是否有保存的评论类型
+    var savedCommentType = localStorage.getItem('commentType');
+    
+    // 2. 如果localStorage中有值且对应的评论系统可用，就使用它
+    if (savedCommentType) {
+      if (commentConfig[savedCommentType]?.enable) {
+        defaultComment = savedCommentType;
+      }
+    }
+    
+    // 3. 如果localStorage无效，检查配置的默认评论系统
+    if (!defaultComment) {
+      var configDefault = 'waline';
+      if (commentConfig[configDefault]?.enable) {
+        defaultComment = configDefault;
+      }
+    }
+    
+    // 4. 如果前两项都无效，按指定顺序找到第一个可用的评论系统
+    if (!defaultComment) {
+      defaultComment = commentConfigKeys.find(sys => commentConfig[sys].enable) || '';
+    }
+  }
+  function loadComments() {
+    if (!commentConfig.enable) return;
+    const loadedComments = {
+      valine: false,
+      waline: false,
+      twikoo: false,
+      gitalk: false,
+      giscus: false,
+      utterances: false,
+      beaudar: false,
+      disqus: false,
+    };
+
+    // 隐藏所有评论容器
+    const hideAllComments = () => {
+      const commentContainers = document.querySelectorAll('.comment');
+      commentContainers.forEach(container => {
+        container.style.display = 'none';
+      });
+    };
+
+    // 按需加载评论系统
+    const loadCommentSystem = (type) => {
+      if (loadedComments[type]) {
+        // 如果已加载，只需显示对应容器
+        document.querySelector(`.${type}-comment`).style.display = 'block';
+        return;
+      }
+
+      // 根据类型加载对应的脚本
+      commentConfig[type]?.load();
+      loadedComments[type] = true;
+    };
+
+    // 评论组件选择器
+    const changeActiveCommentItems = (item) => {
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let i = 0; i < commentItems.length; i++) {
+        commentItems[i].classList.remove('active');
+      }
+      item.classList.add('active');
+
+      // 获取要加载的评论系统类型
+      const commentType = item.getAttribute('data-selector');
+
+      // 隐藏所有评论系统
+      hideAllComments();
+
+      // 加载选中的评论系统
+      loadCommentSystem(commentType);
+    };
+
+    const commentInit = () => {
+      // 评论组件选择器点击事件
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let item of commentItems) {
+        item.addEventListener('click', () => {
+          // 保存选择器状态
+          const commentType = item.getAttribute('data-selector');
+          window.localStorage.setItem('commentType', commentType);
+          // 切换选中状态
+          changeActiveCommentItems(item);
+        });
+      }
+
+      // 检查是否需要加载默认评论系统
+      if (defaultComment) {
+        const defaultSelectorItem = document.querySelector(`[data-selector="${defaultComment}"]`);
+        if (!defaultSelectorItem) return;
+        defaultSelectorItem.style.display = 'block';
+        defaultSelectorItem.classList.add('active');
+        loadCommentSystem(defaultComment);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', commentInit);
+    } else {
+      commentInit();
+    }
+  };
+  loadComments();
+</script>
+
+  </div>
+</div>
+
+
+  <script>
+    console.log(String.raw`%c 
+ ______     ______     __     __    __     __  __    
+/\  == \   /\  ___\   /\ \   /\ "-./  \   /\ \/\ \   
+\ \  __<   \ \  __\   \ \ \  \ \ \-./\ \  \ \ \_\ \  
+ \ \_\ \_\  \ \_____\  \ \_\  \ \_\ \ \_\  \ \_____\ 
+  \/_/ /_/   \/_____/   \/_/   \/_/  \/_/   \/_____/ 
+                                                  
+`,'color: #ff5252;')
+    console.log('%c Theme.Reimu v' + '1.12.5' + ' %c https://github.com/D-Sketon/hexo-theme-reimu ', 'color: white; background: #ff5252; padding:5px 0;', 'padding:4px;border:1px solid #ff5252;')
+  </script>
+  
+
+<script data-pjax>
+  var updateTime = _$('#post-update-time')?.innerHTML;
+
+  if (updateTime) {
+    const update = new Date(updateTime);
+    const now = new Date();
+    const diff = now - update;
+    const days = diff / 86400000;
+    const { daysAgo, message: template } = window.REIMU_CONFIG.outdate;
+    if (days >= daysAgo) {
+      let message = `This article was last updated on ${updateTime}. Please note that the content may no longer be applicable.`;
+      if (typeof template === 'string') {
+        message = template.replace(/{time}/, updateTime);
+      } else if (typeof template === 'object') {
+        const lang = document.documentElement.lang;
+        const messageKey = Object.keys(template).find(key => key.toLowerCase() === lang.toLowerCase());
+        if (messageKey && template[messageKey]) {
+          message = template[messageKey].replace(/{time}/, updateTime);
+        }
+      }
+      const blockquote = _$('#outdate-blockquote');
+      if (blockquote) {
+        blockquote.querySelectorAll('p')[1].innerText = message;
+        blockquote.style.display = 'flow-root';
+      }
+    }
+  }
+</script>
+
+  
+<script src="https://npm.webcache.cn/busuanzi@2.3.0/bsz.pure.mini.js" integrity="sha384-0M75wtSkhjIInv4coYlaJU83+OypaRCIq2SukQVQX04eGTCBXJDuWAbJet56id+S" crossorigin="anonymous" async></script>
+
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (let registration of registrations) {
+        registration.unregister();
+      }
+    });
+  }
+</script>
+
+
+
+
+      <script src="/js/hbe-image-fix.js" defer></script>
+  <script src="/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05"></script><script>L2Dwidget.init({"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":false,"debug":false,"model":{"jsonPath":"/live2dw/assets/wanko.model.json"},"display":{"position":"right","width":150,"height":300},"mobile":{"show":true},"log":false});</script></body>
+  </html>
