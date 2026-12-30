@@ -11,7 +11,40 @@
   <rights>All rights reserved 2026, JiuZero</rights>
   <subtitle>Sun for morning, Moon for night, and you forever.</subtitle>
   <title>JiuZero's Blog</title>
-  <updated>2026-12-29T17:40:24.905Z</updated>
+  <updated>2026-12-30T09:21:24.765Z</updated>
+  <entry>
+    <author>
+      <name>JiuZero</name>
+    </author>
+    <category term="其他" scheme="https://jiuzero.github.io/categories/%E5%85%B6%E4%BB%96/"/>
+    <category term="Development" scheme="https://jiuzero.github.io/tags/Development/"/>
+    <id>https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/</id>
+    <link href="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/"/>
+    <published>2026-12-30T09:00:00.000Z</published>
+    <summary>
+      <![CDATA[<p>众所周知，CTF 需要的是效率与能力的兼顾，而 RSA]]>
+    </summary>
+    <title>RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）</title>
+    <updated>2026-12-30T09:21:24.765Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>JiuZero</name>
+    </author>
+    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
+    <category term="Development" scheme="https://jiuzero.github.io/tags/Development/"/>
+    <id>https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/</id>
+    <link href="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/"/>
+    <published>2026-12-30T08:00:00.000Z</published>
+    <summary>
+      <![CDATA[<blockquote>
+<p>项目主页：<code>jiuzero.github.io/FirmAudit2</code></p>
+</blockquote>
+<p><strong>FirmAudit2</strong>]]>
+    </summary>
+    <title>FirmAudit2：模型运行时、上下文折叠与全流程自动化设计</title>
+    <updated>2026-12-30T09:21:07.767Z</updated>
+  </entry>
   <entry>
     <author>
       <name>JiuZero</name>
@@ -67,14 +100,14 @@
     </author>
     <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
     <category term="Development" scheme="https://jiuzero.github.io/tags/Development/"/>
-    <id>https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/</id>
-    <link href="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/"/>
+    <id>https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/</id>
+    <link href="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/"/>
     <published>2026-11-25T08:00:00.000Z</published>
     <summary>
       <![CDATA[<h2><span id="一-先交代问题设定">一、先交代问题设定</span></h2><p>FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2]]>
     </summary>
-    <title>FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排</title>
-    <updated>2026-12-29T17:40:24.913Z</updated>
+    <title>FirmAudit2：3个月时间从二进制审计到CNVD总榜</title>
+    <updated>2026-12-30T09:16:01.129Z</updated>
   </entry>
   <entry>
     <author>
@@ -272,34 +305,5 @@
     <summary>This content is encrypted, please enter the password to view.</summary>
     <title>Tenda TC3B14C V25.4.25.15: Kylin HAL_Awss_Connect_Ap nmcli Command Injection (Pre-Auth, Root RCE)</title>
     <updated>2026-12-29T17:40:25.090Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>JiuZero</name>
-    </author>
-    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
-    <category term="CVE Request" scheme="https://jiuzero.github.io/tags/CVE-Request/"/>
-    <category term="RCE" scheme="https://jiuzero.github.io/tags/RCE/"/>
-    <id>https://jiuzero.github.io/2026/11/05/Tenda-RP3-V31.1.10.91-Kylin-ATE-SetCmd-Command-Injection-Pre-Auth-Root-RCE/</id>
-    <link href="https://jiuzero.github.io/2026/11/05/Tenda-RP3-V31.1.10.91-Kylin-ATE-SetCmd-Command-Injection-Pre-Auth-Root-RCE/"/>
-    <published>2026-11-05T06:06:00.000Z</published>
-    <summary>This content is encrypted, please enter the password to view.</summary>
-    <title>Tenda RP3 V31.1.10.91: Kylin ATE_SetCmd Command Injection (Pre-Auth, Root RCE)</title>
-    <updated>2026-12-29T17:40:25.086Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>JiuZero</name>
-    </author>
-    <category term="漏洞" scheme="https://jiuzero.github.io/categories/%E6%BC%8F%E6%B4%9E/"/>
-    <category term="CVE Request" scheme="https://jiuzero.github.io/tags/CVE-Request/"/>
-    <category term="AuthBypass" scheme="https://jiuzero.github.io/tags/AuthBypass/"/>
-    <category term="Backdoor" scheme="https://jiuzero.github.io/tags/Backdoor/"/>
-    <id>https://jiuzero.github.io/2026/11/05/Tenda-IC7-PRS-2209020910-login.js-super-yg-Backdoor-Account-Pre-Auth-Login-Bypass-and-Credential-Recovery/</id>
-    <link href="https://jiuzero.github.io/2026/11/05/Tenda-IC7-PRS-2209020910-login.js-super-yg-Backdoor-Account-Pre-Auth-Login-Bypass-and-Credential-Recovery/"/>
-    <published>2026-11-05T06:05:00.000Z</published>
-    <summary>This content is encrypted, please enter the password to view.</summary>
-    <title>Tenda IC7-PRS 2209020910: login.js super_yg Backdoor Account (Pre-Auth, Login Bypass and Credential Recovery)</title>
-    <updated>2026-12-29T17:40:25.055Z</updated>
   </entry>
 </feed>

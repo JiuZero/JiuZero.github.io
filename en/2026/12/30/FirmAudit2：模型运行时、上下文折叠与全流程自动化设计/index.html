@@ -1,0 +1,957 @@
+  <!DOCTYPE html>
+  <html lang="en"  
+      data-theme-mode="auto"
+  >
+  <head>
+  <meta charset="utf-8">
+  
+  
+  
+  <script>window.REIMU_CONFIG = {};window.REIMU_CONFIG.clipboard_tips = {"success":{"zh-CN":"复制成功 (*^▽^*)","en":"Copy successfully (*^▽^*)"},"fail":{"zh-CN":"复制失败 (ﾟ⊿ﾟ)ﾂ","en":"Copy failed (ﾟ⊿ﾟ)ﾂ"},"copyright":{"enable":false,"count":50,"license_type":"by-nc-sa"}};window.REIMU_CONFIG.clipboard_tips.copyright.content = '本博客所有文章除特别声明外，均采用 BY-NC-SA 许可协议。转载请注明出处！';window.REIMU_CONFIG.outdate = {"enable":true,"daysAgo":180,"message":{"en":"This article was last updated on {time}. Please note that the content may no longer be applicable.","zh-CN":"本文最后更新于 {time}，请注意文中内容可能已不适用。","zh-TW":"本文最後更新於 {time}，請注意文中內容可能已不適用。","ja":"この記事は最終更新日：{time}。記載内容が現在有効でない可能性がありますのでご注意ください。","pt-BR":"Este artigo foi atualizado pela última vez em {time}. Observe que o conteúdo pode não ser mais aplicável."}};window.REIMU_CONFIG.code_block = {"expand":true};window.REIMU_CONFIG.base = 'https://jiuzero.github.io';window.REIMU_CONFIG.relative = '/';window.REIMU_CONFIG.i18n_languages = ["en"];</script>
+  <title>
+    FirmAudit2：模型运行时、上下文折叠与全流程自动化设计 | JiuZero&#39;s Blog
+  </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap" media="print" onload="this.media='all'">
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/regular.min.css" integrity="sha384-4qYppzjH8EiA+cGdaubu2vL7Rk8WGiqCSj7oRuP1uwtFWkfKNHD20lPfcrbQc8dU" crossorigin="anonymous">
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/solid.min.css" integrity="sha384-wbMWab3UDSPm2kvIgVOn&#x2F;d9KPTecgPU1+Nb3zoQrm&#x2F;oVu0EkPL6IaKinjbwW0rum" crossorigin="anonymous">
+
+    <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/brands.min.css" integrity="sha384-KTGeC2hIMzpeQakhsmzB9bZfhCD5xZZCgI1iZH6f/O457SxzlkzTQg/WXFNoi3ih" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v5-font-face.min.css" integrity="sha384-nJ1ThfldViXoLpJ6jlKcP2beas8BMbYq26SG9Hi8cH89bZi4RZ644v7helMCqJxd" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v4-font-face.min.css" integrity="sha384-UlkrhOIvZxJFd4MElSUp7ow6/RUeYKi/orfCZIRRiOENFuQPIAA3T3HjYfmBRhNq" crossorigin="anonymous">
+    
+<link rel="stylesheet" href="/css/loader.css">
+
+    <meta name="description" content="项目主页：jiuzero.github.io&#x2F;FirmAudit2  FirmAudit2 围绕本地漏洞审计场景设计，把模型分析、隔离沙箱、运行时调度、证据记录和交付打包整合在同一套工作台里，其目标是在模型具备自主分析能力的同时，由平台建立可约束、可追溯、可恢复的工程边界。  前情提要  FirmAudit2：从解包到 CNVD 交付，固件漏洞审计流水线  FirmAudit2 进阶篇：3天5本">
+<meta property="og:type" content="article">
+<meta property="og:title" content="FirmAudit2：模型运行时、上下文折叠与全流程自动化设计">
+<meta property="og:url" content="https://jiuzero.github.io/en/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/index.html">
+<meta property="og:site_name" content="JiuZero&#39;s Blog">
+<meta property="og:description" content="项目主页：jiuzero.github.io&#x2F;FirmAudit2  FirmAudit2 围绕本地漏洞审计场景设计，把模型分析、隔离沙箱、运行时调度、证据记录和交付打包整合在同一套工作台里，其目标是在模型具备自主分析能力的同时，由平台建立可约束、可追溯、可恢复的工程边界。  前情提要  FirmAudit2：从解包到 CNVD 交付，固件漏洞审计流水线  FirmAudit2 进阶篇：3天5本">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig1.jpg">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig2.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig3.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig4.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig5.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig6.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig7.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig8.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig9.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig7.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig10.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig11.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig12.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig13.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig14.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig15.png">
+<meta property="article:published_time" content="2026-12-30T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:21:07.767Z">
+<meta property="article:author" content="JiuZero">
+<meta property="article:tag" content="Development">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig1.jpg">
+    <link rel="alternate" href="/atom.xml" title="JiuZero's Blog" type="application/atom+xml">
+    <link rel="shortcut icon" href="/images/favicon.ico">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.css" integrity="sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE" crossorigin="anonymous">
+      
+<link rel="stylesheet" href="https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.css" integrity="sha384-X7z7PUv2B67D8sPJyzDyGZSco1ADwmdI7ed4eCGtTKkClfyDFpPL9WgAn9XVr&#x2F;Io" crossorigin="anonymous">
+
+    
+<script src="https://npm.webcache.cn/pace-js@1.2.4/pace.min.js" integrity="sha384-k6YtvFUEIuEFBdrLKJ3YAUbBki333tj1CSUisai5Cswsg9wcLNaPzsTHDswp4Az8" crossorigin="anonymous"></script>
+
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@reimujs/aos@0.1.2/dist/aos.css" integrity="sha384-GMRP93c6Hkz9JVKGAuRR3nTS7M07RwPgTFenXiosjq2VbVgvdDNcz1g6Mkj8AONa" crossorigin="anonymous">
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+  <body>
+      <div id='loader'>
+    <div class="loading-left-bg loading-bg"></div>
+    <div class="loading-right-bg loading-bg"></div>
+    <div class="spinner-box">
+      <div class="loading-taichi ">
+          <img src="/images/loading.gif" alt="loading" />
+      </div>
+      <div class="loading-word">Loading...</div>
+    </div>
+  </div>
+  <script>
+    var time = null;
+    var loaderEl = document.getElementById('loader');
+    var startLoading = () => {
+      time = Date.now();
+      loaderEl.classList.remove("loading");
+    }
+    var hideLoader = () => {
+      document.body.style.overflow = 'auto';
+      loader.classList.add('loading');
+    };
+
+    var endLoading = () => {
+      if (!time) {
+        hideLoader();
+      } else {
+        if (Date.now() - time > 500) {
+          time = null;
+          hideLoader();
+        } else {
+          setTimeout(endLoading, 500 - (Date.now() - time));
+          time = null;
+        }
+      }
+    }
+    window.addEventListener('DOMContentLoaded', endLoading);
+    loaderEl.addEventListener('click', endLoading);
+  </script>
+<div id="copy-tooltip"></div>
+<div id="heatmap-tooltip"></div>
+
+
+    <div id="container">
+      <div id="wrap">
+        <div id="header-nav">
+  <nav id="main-nav" aria-label="Primary navigation">
+        <a class="main-nav-link-wrap" href="/en/">
+            <div class="main-nav-icon icon ">
+                  &#xf015;
+            </div>
+          <span class="main-nav-link">Home</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/en/archives">
+            <div class="main-nav-icon icon ">
+                  &#xf187;
+            </div>
+          <span class="main-nav-link">Archives</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/en/about">
+            <div class="main-nav-icon icon ">
+                  &#xf007;
+            </div>
+          <span class="main-nav-link">About</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/en/friend">
+            <div class="main-nav-icon icon ">
+                  &#xf500;
+            </div>
+          <span class="main-nav-link">Friend</span>
+        </a>
+    <a id="main-nav-toggle" class="nav-icon" aria-label="Toggle navigation" role="button"></a>
+  </nav>
+  <nav id="sub-nav" aria-label="Secondary navigation">
+      <a id="nav-rss-link" class="nav-icon" href="/atom.xml" title="RSS Feed" aria-label="RSS Feed" target="_blank"></a>
+      <a id="nav-search-btn" class="nav-icon popup-trigger" title="Search" aria-label="Search"></a>
+  </nav>
+    <nav id="i18n-nav" aria-label="Language selection">
+      <div class="custom-dropdown">
+        <div class="select-selected" id="select-selected" role="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language menu">
+          <span id="nav-language-btn" class="nav-icon" style="padding: 0 20px 0 0"></span>
+          <span id="selected-lang">English</span>
+        </div>
+        <ul class="select-items" id="select-items" role="listbox" aria-label="Languages">
+            <li data-value="zh-CN" role="option" aria-selected="false">简体中文</li>
+            <li data-value="en" role="option" class="selected" aria-selected="true">English</li>
+        </ul>
+      </div>
+      <script>
+        var selectSelected = document.getElementById("select-selected");
+        var selectedLang = document.getElementById("selected-lang");
+        var selectItems = document.getElementById("select-items");
+        var selectOptions = selectItems.querySelectorAll("li");
+
+        selectSelected.addEventListener("click", () => {
+          selectItems.classList.toggle("show");
+          var expanded = selectSelected.getAttribute("aria-expanded") === "true";
+          selectSelected.setAttribute("aria-expanded", (!expanded).toString());
+        });
+
+        selectOptions.forEach((item) => {
+          item.addEventListener("click", () => {
+            const langMap = {};
+              langMap['zh-CN'] = '/2026/12/30/FirmAudit2：模型运行时、上下文折叠与全流程自动化设计/';
+              langMap['en'] = '/en/2026/12/30/FirmAudit2：模型运行时、上下文折叠与全流程自动化设计/';
+            selectedLang.textContent = item.textContent;
+            selectItems.classList.remove("show");
+            selectOptions.forEach((option) => {
+              option.classList.remove("selected");
+            });
+            item.classList.add("selected");
+            window.location = langMap[item.dataset.value];
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          if (!event.target.closest(".custom-dropdown")) {
+            selectItems.classList.remove("show");
+            selectSelected.setAttribute("aria-expanded", "false");
+          }
+        });
+      </script>
+    </nav>
+</div>
+<header id="header" aria-label="Site header">
+    <picture></picture>
+    <img  fetchpriority="high" src="https://cdn.8845.top/p/pc/20260706_093320_fafb39528672.webp" alt="FirmAudit2：模型运行时、上下文折叠与全流程自动化设计">
+  <div id="header-outer">
+    <div id="header-title">
+          <span id="logo">
+            <h1 data-aos="slide-up">FirmAudit2：模型运行时、上下文折叠与全流程自动化设计</h1>
+          </span>
+        <h2 id="subtitle-wrap" data-aos="slide-down">
+        </h2>
+    </div>
+  </div>
+</header>
+
+        <div id="content" aria-label="Page content"  class="sidebar-right" >
+          <aside id="sidebar" aria-label="Sidebar">
+  <div class="sidebar-wrapper-container sticky">
+  <div class="sidebar-wrapper">
+    <div class="sidebar-wrap" data-aos="fade-up">
+          <div class="sidebar-toc-sidebar"><h3 class="toc-title">Contents</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">项目定位与能力全景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">参考项目研读与设计借鉴</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">模型网关作为运行时调度层</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">上下文折叠压缩的工程化落地</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">审计过程的数据化与可观测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">人在环路的任务协同</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">7.</span> <span class="toc-text">视频复现的职责分离</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">8.</span> <span class="toc-text">全流程自动化与插件化集成</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">9.</span> <span class="toc-text">核心设计原则</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">10.</span> <span class="toc-text">购买入口（白帽集市）</span></a></li></ol>
+</div>
+</div>
+          <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>Post</div>
+    <div class="sidebar-state-number">89</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>Category</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>Tag</div>
+    <div class="sidebar-state-number">11</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/" aria-label="Home"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">Home</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/archives" aria-label="Archives"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">Archives</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/about" aria-label="About"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">About</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/friend" aria-label="Friend"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">Friend</div>
+      </div>
+</div>
+</div>
+          <div class="sidebar-btn-wrapper" style="position:static">
+            <div class="sidebar-toc-btn current"></div>
+            <div class="sidebar-common-btn"></div>
+          </div>
+    </div>
+  </div>
+  <div class="sidebar-widget">
+  </div>
+  </div>
+</aside>
+
+          <section id="main" aria-label="Main content"><article id="post-FirmAudit2：模型运行时、上下文折叠与全流程自动化设计" class="h-entry article" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-inner" data-aos="fade-up">
+    <div class="article-meta">
+      <div class="article-date">
+  <span class="article-date-link icon-calendar" data-aos="zoom-in">
+    <time datetime="2026-12-30T08:00:00.000Z" itemprop="datePublished">2026-12-30</time>
+    <time style="display: none;" id="post-update-time">2026-12-30</time>
+  </span>
+    <span class="article-date-link icon-calendar-plus" data-aos="zoom-in">
+      <time datetime="2026-12-30T09:21:07.767Z" itemprop="dateModified">2026-12-30</time>
+    </span>
+</div>
+
+    </div>
+    
+    <div class="hr-line"></div>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+        <div class="warning custom-block" id="outdate-blockquote" style="display: none;">
+          <p class="custom-block-title">WARNING</p>
+          <p></p>
+        </div>
+        <blockquote>
+<p>项目主页：<code>jiuzero.github.io/FirmAudit2</code></p>
+</blockquote>
+<p><strong>FirmAudit2</strong> 围绕本地漏洞审计场景设计，把模型分析、隔离沙箱、运行时调度、证据记录和交付打包整合在同一套工作台里，其目标是在模型具备自主分析能力的同时，由平台建立可约束、可追溯、可恢复的工程边界。</p>
+<blockquote>
+<p><strong>前情提要</strong></p>
+<ol>
+<li><p><code>FirmAudit2：从解包到 CNVD 交付，固件漏洞审计流水线</code></p>
+</li>
+<li><p><code>FirmAudit2 进阶篇：3天5本CNVD，从固件到操作系统——新增 OS 镜像 / 内核审计能力</code></p>
+</li>
+<li><p><code>FirmAudit2：3个月时间从二进制审计到CNVD总榜</code></p>
+</li>
+<li><p><code>FirmwareLoom：面向固件包获取的插件化与 JSON 输出结构外部拓展设计</code></p>
+</li>
+</ol>
+</blockquote>
+<p>此前文章已经介绍过固件审计流水线、操作系统镜像审计与校验门阀等内容，本报告不再重复这些主题，重点分析模型运行时、上下文折叠、过程数据、人在环路、视频复现、自动化编排和插件架构等设计，以及项目对开源项目和同类产品的研读借鉴。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig1.jpg" alt="FirmAudit2 配图 1"></p>
+<h2><span id="项目定位与能力全景">项目定位与能力全景</span></h2><p>在审计对象上，FirmAudit2 同时覆盖固件、操作系统镜像和 Linux 软件包，并通过 WSL2 或 Docker 为每个任务建立隔离环境，由 Pi Agent 在沙箱中完成分析、验证与资料整理，宿主控制平面负责模型调度、权限边界、证据留存和最终交付。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig2.png" alt="FirmAudit2 配图 2"></p>
+<ul>
+<li><strong>任务类型</strong> 固件审计、操作系统镜像审计、Linux 软件包审计、漏洞复现</li>
+<li><strong>执行环境</strong> Windows 桌面端、Linux 服务端和浏览器模式，WSL2 与 Docker 双沙箱后端</li>
+<li><strong>模型运行时</strong> 多档位配置、模型池、失败冷却、RPM 节流、热重载、任务内切换模型</li>
+<li><strong>上下文管理</strong> 可按任务开关的上下文折叠压缩，支持分层摘要、召回与检索</li>
+<li><strong>过程观测</strong> 全链路事件时间线、证据链台账、阶段成本与产出、Token 用量账本</li>
+<li><strong>人在环路</strong> 任务内对话直接干预主会话，旁路提问独立问答且不污染上下文</li>
+<li><strong>自动化</strong> 固件下载、审计、视频复现与 CNVD 提交组成持久化流程计划</li>
+<li><strong>交付与扩展</strong> 标准 CNVD 资料包、复现视频、全局漏洞页、FirmwareLoom 与 CNVD 提交插件</li>
+</ul>
+<h2><span id="参考项目研读与设计借鉴">参考项目研读与设计借鉴</span></h2><p>项目在开发过程中持续研读了几个开源项目与同类产品，吸收了它们的信息架构和交互方式，再按审计场景重新实现。这些借鉴集中在信息架构、交互模式和压缩算法上，审计约束、证据口径和交付规则仍由 FirmAudit2 自己定义。</p>
+<table>
+<thead>
+<tr>
+<th>参考项目</th>
+<th>研读内容</th>
+<th>借鉴落点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>billion-context</td>
+<td>分层增量上下文压缩，多层摘要、原文保留与按需检索</td>
+<td>模型网关侧上下文折叠模块、任务级开关、影子模式验证与多种折叠节奏</td>
+</tr>
+<tr>
+<td>ARTEX-IOT</td>
+<td>三栏反编译工作台、旁路提问设计</td>
+<td>全局工作台信息架构、旁路提问右侧分栏</td>
+</tr>
+<tr>
+<td>Aether（参考Artex前端）</td>
+<td>语义色令牌、明暗两套主题、浮动玻璃侧栏</td>
+<td>界面令牌体系与整体视觉语言</td>
+</tr>
+</tbody></table>
+<ul>
+<li><strong>Aether</strong> 是我目前在借鉴并研读 <strong>Artex、Cairn、sapper-v2、CyberStrikeAI、LuaN1aoAgent、Gatyusha、Ncode、param、AI_Pent_Bot</strong>等众多优秀项目后，通过“预期定位挑选”、“代码逻辑层的预期表现推演”等方式归纳整理出的 Agent 项目。在 TsecbenchV1 中采用 NCC cyber-model-1 控制在50M Tokens开销以内达到了70多的分数（只看不卖光馋人）</li>
+</ul>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig3.png" alt="FirmAudit2 配图 3"></p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig4.png" alt="FirmAudit2 配图 4"></p>
+<h2><span id="模型网关作为运行时调度层">模型网关作为运行时调度层</span></h2><p>在模型调用链路上，Agent 容器并不直接持有上游密钥，所有请求首先进入宿主侧网关，由网关集中处理密钥隔离、配置热更新、模型池故障接续与 RPM 节流四类问题。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig5.png" alt="FirmAudit2 配图 5"></p>
+<ul>
+<li><strong>密钥边界</strong> 针对密钥边界问题，沙箱内的 Agent 只能拿到任务级短期令牌，上游密钥、模型档位和预算配置全部留在 daemon 侧，既不进入容器，也不下发给前端。</li>
+<li><strong>长任务连续性</strong> 针对长任务连续性问题，保存新模型配置后只有新任务立刻使用新档位，运行中的任务继续沿用原连接和原令牌，避免一次配置变更打断审计现场。</li>
+<li><strong>模型池</strong> 模型池承担故障接续与上游缓存保护的职责，新任务按权重平滑分配到池成员并在一段运行期内保持当前档位，成员出现连接失败、限流、额度不足或连续服务端错误时按错误类型写入冷却并改绑到健康成员，全部成员都在冷却时仍会选择剩余冷却最短者兜底。</li>
+<li><strong>RPM 限流</strong> RPM 限流在实现中被明确界定为操作员设定的节流规则而非上游故障，超限请求在网关内按滑动窗口排队等待名额释放，不返回 429 也不触发档位降级，等待期间被取消的请求立即退出且不占名额。</li>
+<li><strong>用量账本</strong> 每次模型调用都会被写入用量账本，记录输入、缓存命中、输出、推理 Token、延迟与状态码，系统概况页和模型用量页据此按模型、任务与日期展示开销分布。</li>
+</ul>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig6.png" alt="FirmAudit2 配图 6"></p>
+<h2><span id="上下文折叠压缩的工程化落地">上下文折叠压缩的工程化落地</span></h2><p>在长任务场景中，上下文长度往往比模型能力更早成为瓶颈，Pi 每轮都会把完整会话历史发给模型网关，而网关在转发前能够看到全部历史，因此 FirmAudit2 借鉴 billion-context 的分层增量压缩思路，把早期内容折叠成摘要块后再转发。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig7.png" alt="FirmAudit2 配图 7"></p>
+<ul>
+<li><strong>层级组织</strong> 折叠机制按层级组织，早期工具输出先变成 T1 详细摘要，再蒸馏为 T2 摘要，最后沉淀成 T3 索引，近期的消息、用户原话、系统提示和工具调用配对保留原文，被折叠的原始消息仍在 Pi 会话文件中，不写回也不删除，模型需要旧细节时可以通过 context_recall 和 context_search 工具取回。</li>
+<li><strong>运行节奏</strong> 运行节奏分为 shadow、lean、pressure 三种，shadow 只统计可节省的 Token 而不改写请求，lean 在达到阈值时主动折叠，pressure 只在接近窗口上限时折叠，模式支持关闭且创建任务时可以单独开关，上线前先用影子模式采集数据再决定是否开启正式模式。</li>
+</ul>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig8.png" alt="FirmAudit2 配图 8"></p>
+<h2><span id="审计过程的数据化与可观测">审计过程的数据化与可观测</span></h2><p>报告只能说明漏洞结论，无法单独证明审计过程是否可靠，因此 FirmAudit2 把过程信息整理成可查询的数据，让操作员能够核对证据、成本与执行轨迹。</p>
+<ul>
+<li><strong>证据维度</strong> 在证据维度上，证据链台账记录任务引用的证据文件，包含工作区相对路径、SHA-256、大小、来源和缺失状态，平台在生成状态包、门阀前预警和交付回溯时都会使用这份台账，模型在报告里声称引用某个证据还不够，平台会核实文件是否存在以及哈希是否一致。</li>
+<li><strong>成本维度</strong> 在成本维度上，阶段级成本与产出归因统计每个阶段的耗时、请求数、Token、工具调用、门阀拒绝、证据更新和攻击面进展，排查问题时能快速看出成本花在哪一段，也能判断哪一段长期没有产出。</li>
+<li><strong>过程记录维度</strong> 在过程记录维度上，事件时间线把阶段变化、模型请求、工具调用和失败记录持久化到 SQLite，前端通过流式事件实时展示并支持分批回看历史事件，高频文本增量会被过滤掉，关键节点不会被大量输出淹没。</li>
+</ul>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig9.png" alt="FirmAudit2 配图 9"></p>
+<h2><span id="人在环路的任务协同">人在环路的任务协同</span></h2><p>审计任务通常持续较长时间，操作员如果只能在任务结束后查看报告，发现方向偏差时往往已经错过最佳干预时机，因此 FirmAudit2 把人工入口拆成任务内对话和旁路提问两个互补通道。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig7.png" alt="FirmAudit2 配图 7"></p>
+<ul>
+<li><strong>任务内对话</strong> 任务内对话以直接写入 Pi 会话的方式承担影响 Agent 决策的职责，运行中发送的消息通过 steer 机制送达，不必等待当前回合结束，Agent 在本轮结束后的最终回复会落入任务消息记录，操作员可以围绕审计目标补充要求或纠正方向。</li>
+<li><strong>旁路提问</strong> 旁路提问则基于任务最近一次模型请求快照进行一次性问答，回答单独存储且不写入 Pi 会话，也不调用工具，适合回答操作员对 Agent 当前判断的疑问，比如某个阶段为什么这样推进，某个漏洞为什么被保留。</li>
+</ul>
+<p>两个入口分别承担改变 Agent 下一步动作与理解 Agent 当前状态的不同职责，在界面上分别是 Agent 对话页签和右侧分栏，背后走不同的后端链路。</p>
+<h2><span id="视频复现的职责分离">视频复现的职责分离</span></h2><p>视频复现在设计上把规划与执行分开，模型只负责提出意图，平台负责实际执行与录制，从而避免让模型直接获得宿主执行权限。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig10.png" alt="FirmAudit2 配图 10"></p>
+<ul>
+<li><strong>触发与规划</strong> 操作员在漏洞卡片上触发复现后，平台创建隔离目录并将资料包路径交给 AI，AI 通过模型网关的函数调用循环发出五类工具意图，对应开始录制、执行命令、截图、停止录制和收尾，流程分两轮，第一轮校验资料包并修正报告内容，第二轮正式录制和截图。</li>
+<li><strong>执行与回填</strong> 由于命令最终在宿主上执行，平台会给每条命令先做黑名单、拦截规则和超时上限检查，危险操作会在执行前被挡住，命令结果返回给 AI 作为下一步决策依据，录制完成后视频和截图由平台回填到漏洞资料和报告并支持重新触发，多个视频任务通过串行队列执行，避免同时争抢窗口、ffmpeg 和模型额度。</li>
+</ul>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig11.png" alt="FirmAudit2 配图 11"></p>
+<h2><span id="全流程自动化与插件化集成">全流程自动化与插件化集成</span></h2><p>为了降低页面生命周期对长流程的影响，自动化流程的计划与运行记录统一保存在 daemon 内，前端页面只作为观察窗口，流程按下载、审计、视频复现、CNVD 提交的顺序推进，页面关闭或 daemon 重启后运行记录仍在，可以从已完成阶段继续。</p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig12.png" alt="FirmAudit2 配图 12"></p>
+<ul>
+<li><strong>流程推进</strong> 在流程推进过程中，审计收尾设置稳定观察窗口，避免 Agent 刚说完成又补登记漏洞时流程提前结束，视频录制进入串行队列，上一条结束后才启动下一条，CNVD 提交只接受已选中且存在复现视频的漏洞，候选字段可以人工修订，提交前先做批次预检再串行调用本机自动提交程序，凭据保存在本地集成配置而不进入前端页面。</li>
+<li><strong>插件接入</strong> 外部能力通过插件接口接入主程序，固件获取使用 FirmwareLoom 读取目录并批量下载，CNVD 提交使用外部程序，模型档位来自本地配置，提示词模板和技能包可以单独维护，审计数据、证据、日志和用量账本都保存在本机 SQLite 与控制平面目录，模型密钥由 daemon 持有，桌面端、Linux 服务端和浏览器模式共用同一套前端与守护进程。</li>
+</ul>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig13.png" alt="FirmAudit2 配图 13"></p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig14.png" alt="FirmAudit2 配图 14"></p>
+<p><em>OS:</em> 作为开销最小化追求者，为了节省Tokens并控制预算就没有去跑批量自动化</p>
+<h2><span id="核心设计原则">核心设计原则</span></h2><ul>
+<li><strong>职责划分</strong> 模型负责分析、推理与生成报告，而是否通过校验、证据是否有效由平台的确定性规则决定。</li>
+<li><strong>配置管理</strong> 新任务使用新配置，已有任务保留原连接和原令牌，热更新不会打断正在运行的审计任务。</li>
+<li><strong>失败处理</strong> 能重试的失败自动重试，需要切换档位时执行冷却接续，无法继续时保留现场信息和可读原因。</li>
+<li><strong>人机协同</strong> 流程负责推进批量工作，任务内对话和旁路提问让操作员随时可以进入现场。</li>
+<li><strong>数据安全</strong> 审计数据、证据和日志保存在本机，模型密钥集中在宿主，不进入沙箱。</li>
+<li><strong>结果可信</strong> 时间线、证据链台账、阶段成本与 Token 账本共同支撑审计结果的追溯。</li>
+</ul>
+<h2><span id="购买入口白帽集市">购买入口（白帽集市）</span></h2><blockquote>
+<p><strong>FirmAudit2 · 固件漏洞审计平台</strong></p>
+<p><img src="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/firmadit2_design_images/fig15.png" alt="FirmAudit2 配图 15"></p>
+<ul>
+<li><strong>【价格】</strong> ￥90</li>
+<li><strong>【授权方式】</strong> 单设备永久授权</li>
+<li><strong>【售后与更新】</strong> 版本更新：保持迭代推送；答疑渠道：微信群聊</li>
+<li><strong>【购买入口】</strong> 白帽集市搜索「FirmAudit2」，或直接扫描上方二维码 &#x2F; 点击阅读原文</li>
+<li><strong>【前置环境】</strong>：Windows 11 x64&#x2F;MacOS&#x2F;Linux、配置 WSL2&#x2F;Docker、磁盘建议 ≥ 40GB 可用、首次部署工具链需联网。大模型 API 需自备，平台不内置任何模型额度。</li>
+</ul>
+</blockquote>
+
+    </div>
+    <footer class="article-footer">
+        <a class="article-category-link" href="/en/categories/%E6%BC%8F%E6%B4%9E/" title="漏洞" data-aos="zoom-in">漏洞</a>
+
+        <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/en/tags/Development/" rel="tag" title="Development">Development</a></li></ul>
+
+    </footer>
+  </div>
+    <nav id="article-nav" aria-label="Article navigation" data-aos="fade-up">
+      <div class="article-nav-link-wrap left">
+          <img data-src="https://cdn.8845.top/p/pc/20260706_093320_9c72d40e1a00.webp" data-sizes="auto" alt="RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）" class="lazyload">
+        <a href="/en/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/" aria-label="Prev: RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）" title="Prev: RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）"></a>
+        <div class="article-nav-caption">Prev</div>
+        <h3 class="article-nav-title">
+            RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）
+        </h3>
+      </div>
+    <div class="article-nav-link-wrap right">
+        <img data-src="https://cdn.8845.top/p/pc/t01df279d565b775571.webp" data-sizes="auto" alt="DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控" class="lazyload">
+      <a href="/en/2026/12/29/DSQQBot%E3%83%BB%E4%B8%8D%E8%B0%83API%E3%80%81%E6%8A%8ADeepSeek%E7%BD%91%E9%A1%B5%E7%AB%AF%E6%8E%A5%E5%85%A5QQ%E7%9A%84%E9%99%AA%E4%BC%B4%E6%9C%BA%E5%99%A8%E4%BA%BA%EF%BD%9COneBot+CDP+%E9%95%BF%E6%9C%9F%E8%AE%B0%E5%BF%86+%E6%8A%97%E9%A3%8E%E6%8E%A7/" aria-label="Next: DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控"  title="Next: DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控"></a>
+      <div class="article-nav-caption">Next</div>
+      <h3 class="article-nav-title">
+          DSQQBot・不调API、把DeepSeek网页端接入QQ的陪伴机器人｜OneBot+CDP+长期记忆+抗风控
+      </h3>
+    </div>
+  </nav>
+
+</article>
+
+  <section id="comments" data-aos="fade-up">
+    <div class="comment-header">
+        
+      <h2 class="comment-title">Leave a comment</h2>
+      <div class="comment-selector">
+        <div class="comment-selector-wrap">
+            <div class="selector-item" data-selector="gitalk">
+              <span>gitalk</span>
+            </div>
+        </div>
+      </div>
+    </div>
+    <div class="comment-content">
+          <div class="comment gitalk-comment" data-aos="fade-up"
+            id="gitalk-comment">
+          </div>
+    </div>
+  </section>
+
+</section>
+        </div>
+        <footer id="footer" aria-label="Site footer">
+  <div style="width: 100%; overflow: hidden">
+    <div class="footer-line"></div>
+  </div>
+  <div id="footer-info">
+    <div>
+      <span class="icon-copyright"></span>
+        2026
+        <span class="footer-info-sep "></span>
+      JiuZero
+    </div>
+      <div>
+        Powered by&nbsp;<a href="https://hexo.io/" rel="noopener nofollow noreferrer" target="_blank">Hexo</a>&nbsp;
+        Theme.<a href="https://github.com/D-Sketon/hexo-theme-reimu" rel="noopener nofollow noreferrer" target="_blank">Reimu</a>
+      </div>
+      <div>
+        <span class="icon-brush"></span>
+        43.3k
+        &nbsp;|&nbsp;
+        <span class="icon-coffee"></span>
+        04:15
+      </div>
+      <div>
+        <span class="icon-eye"></span>
+        <span id="busuanzi_container_site_pv">Number of visits&nbsp;<span id="busuanzi_value_site_pv"></span></span>
+        &nbsp;|&nbsp;
+        <span class="icon-user"></span>
+        <span id="busuanzi_container_site_uv">Number of visitors&nbsp;<span id="busuanzi_value_site_uv"></span></span>
+      </div>
+  </div>
+</footer>
+
+          <div class="sidebar-top">
+            <div class="sidebar-top-taichi rotate"></div>
+            <div class="arrow-up"></div>
+          </div>
+        <div id="mask" class="hide"></div>
+      </div>
+      <nav id="mobile-nav" aria-label="Mobile navigation">
+  <div class="sidebar-wrap">
+        <div class="sidebar-toc-sidebar"><h3 class="toc-title">Contents</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">项目定位与能力全景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">参考项目研读与设计借鉴</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">模型网关作为运行时调度层</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">上下文折叠压缩的工程化落地</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">审计过程的数据化与可观测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">人在环路的任务协同</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">7.</span> <span class="toc-text">视频复现的职责分离</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">8.</span> <span class="toc-text">全流程自动化与插件化集成</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">9.</span> <span class="toc-text">核心设计原则</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">10.</span> <span class="toc-text">购买入口（白帽集市）</span></a></li></ol>
+</div>
+</div>
+        <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>Post</div>
+    <div class="sidebar-state-number">89</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>Category</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>Tag</div>
+    <div class="sidebar-state-number">11</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/" aria-label="Home"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">Home</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/archives" aria-label="Archives"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">Archives</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/about" aria-label="About"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">About</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/en/friend" aria-label="Friend"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">Friend</div>
+      </div>
+</div>
+</div>
+  </div>
+      <div class="sidebar-btn-wrapper">
+        <div class="sidebar-toc-btn current"></div>
+        <div class="sidebar-common-btn"></div>
+      </div>
+</nav>
+
+    </div>
+      <div class="site-search">
+        <div class="reimu-popup popup">
+          <div class="reimu-search">
+            <div class="reimu-search-input-icon"></div>
+            <div id="reimu-search-input"></div>
+            <div class="popup-btn-close"></div>
+          </div>
+          <div class="reimu-results">
+            <div id="reimu-stats"></div>
+            <div id="reimu-hits"></div>
+            <div id="reimu-pagination" class="reimu-pagination"></div>
+          </div>
+          <img class="reimu-bg" src="/images/reimu.png" loading="lazy" decoding="async" fetchpriority="low"/>
+        </div>
+      </div>
+    
+<script src="https://npm.webcache.cn/lazysizes@5.3.2/lazysizes.min.js" integrity="sha384-3gT&#x2F;vsepWkfz&#x2F;ff7PpWNUeMzeWoH3cDhm&#x2F;A8jM7ouoAK0&#x2F;fP&#x2F;9bcHHR5kHq2nf+e" crossorigin="anonymous"></script>
+
+
+<script src="https://npm.webcache.cn/clipboard@2.0.11/dist/clipboard.min.js" integrity="sha384-J08i8An&#x2F;QeARD9ExYpvphB8BsyOj3Gh2TSh1aLINKO3L0cMSH2dN3E22zFoXEi0Q" crossorigin="anonymous"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  
+<script src="/js/aos.js"></script>
+
+  <script>
+    var aosInit = () => {
+      AOS.init({
+        duration: 1000,
+        easing: "ease",
+        once: true,
+        offset: 50,
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', aosInit);
+    } else {
+      aosInit();
+    }
+  </script>
+
+
+<script src="/js/pjax_script.js" data-pjax></script>
+
+
+  
+<script src="/js/generator_search.js" defer></script>
+
+
+
+  <script>
+    var setupFirework = () => {
+      if (!false || !window.matchMedia('(max-width: 768px)').matches) {
+        window.firework && window.firework(JSON.parse('{"excludeElements":["a","button"],"particles":[{"shape":"circle","move":["emit"],"easing":"easeOutExpo","colors":["var(--red-1)","var(--red-2)","var(--red-3)","var(--red-4)"],"number":20,"duration":[1200,1800],"shapeOptions":{"radius":[16,32],"alpha":[0.3,0.5]}},{"shape":"circle","move":["diffuse"],"easing":"easeOutExpo","colors":["var(--red-0)"],"number":1,"duration":[1200,1800],"shapeOptions":{"radius":20,"alpha":[0.2,0.5],"lineWidth":6}}]}'));
+      }
+    }
+  </script>
+  
+<script src="https://npm.webcache.cn/mouse-firework@0.2.0/dist/index.umd.js" integrity="sha384-qi9WggRt19tv8Vc7pCHW3ulMNLwrn515zaLEWZjl1px07vz8+pUoWX8n1rgq282T" crossorigin="anonymous" onload="setupFirework()" defer></script>
+
+
+
+
+
+  
+<script src="https://npm.webcache.cn/quicklink@3.0.1/dist/quicklink.umd.js" integrity="sha384-caMDqvgav&#x2F;HWdEYQU1QRRHMLleigpL1YHAG0m371DhzfL8rRzUyOb+bEHtwlmYjD" crossorigin="anonymous"></script>
+
+  <script data-pjax>
+    window.quicklink?.listen({
+      timeout: 3000,
+      priority: true,
+      ignores: []
+    });
+  </script>
+
+<div id="lazy-script">
+  <div>
+      
+      
+      <script data-pjax>
+        window.REIMU_POST = {
+          author: "JiuZero",
+          title: "FirmAudit2：模型运行时、上下文折叠与全流程自动化设计",
+          url: "https://jiuzero.github.io/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/",
+          excerpt: "",
+          description: "",
+          stripContent: " 项目主页：jiuzero.github.io/FirmAudit2  FirmAudit2 围绕本地漏洞审计场景设计，把模型分析、隔离沙箱、运行时调度、证据记录和交付打包整合在同一套工作台里，其目标是在模型具备自主分析能力的同时，由平台建立可约束、可追溯、可恢复的工程边界。  前情提要  FirmAudit2：从解包到 CNVD 交付，固件漏洞审计流水线  FirmAudit2 进阶篇：3天5本CNVD，从固件到操作系统——新增 OS 镜像 / 内核审计能力  FirmAudit2：3个月时间",
+          date: "Wed Dec 30 2026 16:00:00 GMT+0800",
+          updated: "Wed Dec 30 2026 17:21:07 GMT+0800",
+          cover: "https://cdn.8845.top/p/pc/20260706_093320_fafb39528672.webp",
+        };
+      </script>
+        
+<script src="/js/insert_highlight.js" data-pjax></script>
+
+      
+<script src="/js/tabs.js" data-pjax defer></script>
+
+      <script type="module" data-pjax>
+        (async () => {
+          const PhotoSwipeLightbox = (await safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe-lightbox.esm.min.js", "sha384-DiL6M/gG+wmTxmCRZyD1zee6lIhawn5TGvED0FOh7fXcN9B0aZ9dexSF/N6lrZi/")).default;
+          const initPswp = (gallery, children) => {
+            if (_$$(`${gallery} ${children}`).length > 0) {
+              new PhotoSwipeLightbox({
+                gallery,
+                children,
+                pswpModule: () => safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.esm.min.js", "sha384-WkkO3GCmgkC3VQWpaV8DqhKJqpzpF9JoByxDmnV8+oTJ7m3DfYEWX1fu1scuS4+s")
+              }).init();
+            }
+          }
+          const pswp = () => {
+            initPswp('.article-entry', 'a.article-gallery-item');
+            initPswp('.article-gallery', 'a.article-gallery-item');
+          }
+          pswp();
+        })();
+      </script>
+        
+
+<script data-pjax>
+  var loadScript = (src, integrity) => {
+    const script = document.createElement('script');
+    script.src = src;
+    if (integrity) script.integrity = integrity;
+    script.crossOrigin = 'anonymous';
+    return script;
+  };
+
+  var commentConfigKeys = ["gitalk"];
+  var commentConfig = {
+    gitalk: {
+      enable: true,
+      load: () => {
+        const container = document.querySelector('.gitalk-comment');
+        if (!container) return;
+        container.style.display = 'block';
+
+        const script = loadScript(
+          'https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.min.js',
+          'sha384-kspnZUWBoSWwoJHa0hBCXYbHGbhvU/lcEH5O8eVbSDhbPwsiVUTp/aGX/z/5EuMA'
+        );
+
+        script.onload = () => {
+            initGitalk();
+        }
+        document.head.appendChild(script);
+
+        function initGitalk() {
+          var gitalkId = location.pathname;
+          var gitalk = new Gitalk({
+            clientID: 'Ov23liKvGhx1da2qgEDL',
+            clientSecret: '67ac978699f8e6cbcad70bca3e05b47ee7042f41',
+            repo: 'jiuzero.github.io',
+            owner: 'jiuzero',
+            admin: ["jiuzero"],
+            id: gitalkId,
+            distractionFreeMode: false,
+            language: document.documentElement.lang || 'en',
+          })
+          gitalk.render('gitalk-comment');
+        }
+      }
+    },
+  }
+  commentConfig.enable = commentConfigKeys.some(key => commentConfig[key].enable);
+
+  var defaultComment = '';
+  if (commentConfig.enable) {
+    // 1. 首先检查localStorage中是否有保存的评论类型
+    var savedCommentType = localStorage.getItem('commentType');
+    
+    // 2. 如果localStorage中有值且对应的评论系统可用，就使用它
+    if (savedCommentType) {
+      if (commentConfig[savedCommentType]?.enable) {
+        defaultComment = savedCommentType;
+      }
+    }
+    
+    // 3. 如果localStorage无效，检查配置的默认评论系统
+    if (!defaultComment) {
+      var configDefault = 'waline';
+      if (commentConfig[configDefault]?.enable) {
+        defaultComment = configDefault;
+      }
+    }
+    
+    // 4. 如果前两项都无效，按指定顺序找到第一个可用的评论系统
+    if (!defaultComment) {
+      defaultComment = commentConfigKeys.find(sys => commentConfig[sys].enable) || '';
+    }
+  }
+  function loadComments() {
+    if (!commentConfig.enable) return;
+    const loadedComments = {
+      valine: false,
+      waline: false,
+      twikoo: false,
+      gitalk: false,
+      giscus: false,
+      utterances: false,
+      beaudar: false,
+      disqus: false,
+    };
+
+    // 隐藏所有评论容器
+    const hideAllComments = () => {
+      const commentContainers = document.querySelectorAll('.comment');
+      commentContainers.forEach(container => {
+        container.style.display = 'none';
+      });
+    };
+
+    // 按需加载评论系统
+    const loadCommentSystem = (type) => {
+      if (loadedComments[type]) {
+        // 如果已加载，只需显示对应容器
+        document.querySelector(`.${type}-comment`).style.display = 'block';
+        return;
+      }
+
+      // 根据类型加载对应的脚本
+      commentConfig[type]?.load();
+      loadedComments[type] = true;
+    };
+
+    // 评论组件选择器
+    const changeActiveCommentItems = (item) => {
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let i = 0; i < commentItems.length; i++) {
+        commentItems[i].classList.remove('active');
+      }
+      item.classList.add('active');
+
+      // 获取要加载的评论系统类型
+      const commentType = item.getAttribute('data-selector');
+
+      // 隐藏所有评论系统
+      hideAllComments();
+
+      // 加载选中的评论系统
+      loadCommentSystem(commentType);
+    };
+
+    const commentInit = () => {
+      // 评论组件选择器点击事件
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let item of commentItems) {
+        item.addEventListener('click', () => {
+          // 保存选择器状态
+          const commentType = item.getAttribute('data-selector');
+          window.localStorage.setItem('commentType', commentType);
+          // 切换选中状态
+          changeActiveCommentItems(item);
+        });
+      }
+
+      // 检查是否需要加载默认评论系统
+      if (defaultComment) {
+        const defaultSelectorItem = document.querySelector(`[data-selector="${defaultComment}"]`);
+        if (!defaultSelectorItem) return;
+        defaultSelectorItem.style.display = 'block';
+        defaultSelectorItem.classList.add('active');
+        loadCommentSystem(defaultComment);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', commentInit);
+    } else {
+      commentInit();
+    }
+  };
+  loadComments();
+</script>
+
+  </div>
+</div>
+
+
+  <script>
+    console.log(String.raw`%c 
+ ______     ______     __     __    __     __  __    
+/\  == \   /\  ___\   /\ \   /\ "-./  \   /\ \/\ \   
+\ \  __<   \ \  __\   \ \ \  \ \ \-./\ \  \ \ \_\ \  
+ \ \_\ \_\  \ \_____\  \ \_\  \ \_\ \ \_\  \ \_____\ 
+  \/_/ /_/   \/_____/   \/_/   \/_/  \/_/   \/_____/ 
+                                                  
+`,'color: #ff5252;')
+    console.log('%c Theme.Reimu v' + '1.12.5' + ' %c https://github.com/D-Sketon/hexo-theme-reimu ', 'color: white; background: #ff5252; padding:5px 0;', 'padding:4px;border:1px solid #ff5252;')
+  </script>
+  
+
+<script data-pjax>
+  var updateTime = _$('#post-update-time')?.innerHTML;
+
+  if (updateTime) {
+    const update = new Date(updateTime);
+    const now = new Date();
+    const diff = now - update;
+    const days = diff / 86400000;
+    const { daysAgo, message: template } = window.REIMU_CONFIG.outdate;
+    if (days >= daysAgo) {
+      let message = `This article was last updated on ${updateTime}. Please note that the content may no longer be applicable.`;
+      if (typeof template === 'string') {
+        message = template.replace(/{time}/, updateTime);
+      } else if (typeof template === 'object') {
+        const lang = document.documentElement.lang;
+        const messageKey = Object.keys(template).find(key => key.toLowerCase() === lang.toLowerCase());
+        if (messageKey && template[messageKey]) {
+          message = template[messageKey].replace(/{time}/, updateTime);
+        }
+      }
+      const blockquote = _$('#outdate-blockquote');
+      if (blockquote) {
+        blockquote.querySelectorAll('p')[1].innerText = message;
+        blockquote.style.display = 'flow-root';
+      }
+    }
+  }
+</script>
+
+  
+<script src="https://npm.webcache.cn/busuanzi@2.3.0/bsz.pure.mini.js" integrity="sha384-0M75wtSkhjIInv4coYlaJU83+OypaRCIq2SukQVQX04eGTCBXJDuWAbJet56id+S" crossorigin="anonymous" async></script>
+
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (let registration of registrations) {
+        registration.unregister();
+      }
+    });
+  }
+</script>
+
+
+
+
+      <script src="/js/hbe-image-fix.js" defer></script>
+  <script src="/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05"></script><script>L2Dwidget.init({"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":false,"debug":false,"model":{"jsonPath":"/live2dw/assets/wanko.model.json"},"display":{"position":"right","width":150,"height":300},"mobile":{"show":true},"log":false});</script></body>
+  </html>

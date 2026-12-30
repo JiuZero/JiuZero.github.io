@@ -9,7 +9,7 @@
   
   <script>window.REIMU_CONFIG = {};window.REIMU_CONFIG.clipboard_tips = {"success":{"zh-CN":"复制成功 (*^▽^*)","en":"Copy successfully (*^▽^*)"},"fail":{"zh-CN":"复制失败 (ﾟ⊿ﾟ)ﾂ","en":"Copy failed (ﾟ⊿ﾟ)ﾂ"},"copyright":{"enable":false,"count":50,"license_type":"by-nc-sa"}};window.REIMU_CONFIG.clipboard_tips.copyright.content = '本博客所有文章除特别声明外，均采用 BY-NC-SA 许可协议。转载请注明出处！';window.REIMU_CONFIG.outdate = {"enable":true,"daysAgo":180,"message":{"en":"This article was last updated on {time}. Please note that the content may no longer be applicable.","zh-CN":"本文最后更新于 {time}，请注意文中内容可能已不适用。","zh-TW":"本文最後更新於 {time}，請注意文中內容可能已不適用。","ja":"この記事は最終更新日：{time}。記載内容が現在有効でない可能性がありますのでご注意ください。","pt-BR":"Este artigo foi atualizado pela última vez em {time}. Observe que o conteúdo pode não ser mais aplicável."}};window.REIMU_CONFIG.code_block = {"expand":true};window.REIMU_CONFIG.base = 'https://jiuzero.github.io';window.REIMU_CONFIG.relative = '/';window.REIMU_CONFIG.i18n_languages = ["en"];</script>
   <title>
-    FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排 | JiuZero&#39;s Blog
+    FirmAudit2：3个月时间从二进制审计到CNVD总榜 | JiuZero&#39;s Blog
   </title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap" media="print" onload="this.media='all'">
@@ -25,22 +25,22 @@
 
     <meta name="description" content="一、先交代问题设定FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。 这条链路有三个绕不开的约束。  仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在">
 <meta property="og:type" content="article">
-<meta property="og:title" content="FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排">
-<meta property="og:url" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/index.html">
+<meta property="og:title" content="FirmAudit2：3个月时间从二进制审计到CNVD总榜">
+<meta property="og:url" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/index.html">
 <meta property="og:site_name" content="JiuZero&#39;s Blog">
 <meta property="og:description" content="一、先交代问题设定FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。 这条链路有三个绕不开的约束。  仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img1.png">
-<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img2.png">
-<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img3.png">
-<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img4.png">
-<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img5.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img1.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img2.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img3.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img4.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img5.png">
 <meta property="article:published_time" content="2026-11-25T08:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-29T17:40:24.913Z">
+<meta property="article:modified_time" content="2026-12-30T09:16:01.129Z">
 <meta property="article:author" content="JiuZero">
 <meta property="article:tag" content="Development">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img1.png">
+<meta name="twitter:image" content="https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img1.png">
     <link rel="alternate" href="/atom.xml" title="JiuZero's Blog" type="application/atom+xml">
     <link rel="shortcut icon" href="/images/favicon.ico">
   
@@ -161,8 +161,8 @@
         selectOptions.forEach((item) => {
           item.addEventListener("click", () => {
             const langMap = {};
-              langMap['zh-CN'] = '/2026/11/25/FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排/';
-              langMap['en'] = '/en/2026/11/25/FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排/';
+              langMap['zh-CN'] = '/2026/11/25/FirmAudit2：3个月时间从二进制审计到CNVD总榜/';
+              langMap['en'] = '/en/2026/11/25/FirmAudit2：3个月时间从二进制审计到CNVD总榜/';
             selectedLang.textContent = item.textContent;
             selectItems.classList.remove("show");
             selectOptions.forEach((option) => {
@@ -185,11 +185,11 @@
 <header id="header" aria-label="Site header">
         <picture>
         </picture>
-          <img  fetchpriority="high" src="/images/banner.webp" alt="FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排">
+          <img  fetchpriority="high" src="/images/banner.webp" alt="FirmAudit2：3个月时间从二进制审计到CNVD总榜">
   <div id="header-outer">
     <div id="header-title">
           <span id="logo">
-            <h1 data-aos="slide-up">FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排</h1>
+            <h1 data-aos="slide-up">FirmAudit2：3个月时间从二进制审计到CNVD总榜</h1>
           </span>
         <h2 id="subtitle-wrap" data-aos="slide-down">
         </h2>
@@ -215,7 +215,7 @@
 <div class="sidebar-state">
   <div class="sidebar-state-article">
     <div>文章</div>
-    <div class="sidebar-state-number">87</div>
+    <div class="sidebar-state-number">89</div>
   </div>
   <div class="sidebar-state-category">
     <div>分类</div>
@@ -282,7 +282,7 @@
   </div>
 </aside>
 
-          <section id="main" aria-label="Main content"><article id="post-FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排" class="h-entry article" itemscope itemtype="https://schema.org/BlogPosting">
+          <section id="main" aria-label="Main content"><article id="post-FirmAudit2：3个月时间从二进制审计到CNVD总榜" class="h-entry article" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-inner" data-aos="fade-up">
     <div class="article-meta">
       <div class="article-date">
@@ -291,7 +291,7 @@
     <time style="display: none;" id="post-update-time">2026-12-30</time>
   </span>
     <span class="article-date-link icon-calendar-plus" data-aos="zoom-in">
-      <time datetime="2026-12-29T17:40:24.913Z" itemprop="dateModified">2026-12-30</time>
+      <time datetime="2026-12-30T09:16:01.129Z" itemprop="dateModified">2026-12-30</time>
     </span>
 </div>
 
@@ -321,8 +321,8 @@
 <figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/emulation.go:550</span></span><br><span class="line"><span class="keyword">for</span> _, level := <span class="keyword">range</span> policy.Levels &#123;</span><br><span class="line">    <span class="keyword">if</span> level == used &#123;</span><br><span class="line">        <span class="keyword">break</span></span><br><span class="line">    &#125;</span><br><span class="line">    attempted := attempts[level]</span><br><span class="line">    <span class="keyword">if</span> !attempted &amp;&amp; !fallbackProofPresent(finding, level, workspace, finding.Evidence) &#123;</span><br><span class="line">        <span class="keyword">return</span> fmt.Sprintf(<span class="string">&quot;检测到「%s」验证痕迹，但未先尝试%s（本任务仿真策略要求整机优先，跳级需留尝试失败证据）&quot;</span>,</span><br><span class="line">            emulationLevelLabel(used), emulationLevelLabel(level))</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
 <p>这样用户可以为不同固件选路线，但不能把单服务成功包装成整机已验证。平台还把固件阶段重排为 unpack → emulate_boot → fs_analyze → static_scan → verify+register，整机仿真被提到代码审计之前，登记时按任务策略先校验一遍，未过直接拒收并保留 inbox 文件可重交。配套的独立仿真工作台提供启动&#x2F;关闭命令校验与探活，上传固件后由模型分析架构、生成启停命令，不建完整审计任务也能先验证固件能不能跑。</p>
-<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img1.png"></p>
-<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img2.png"></p>
+<p><img src="/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img1.png"></p>
+<p><img src="/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img2.png"></p>
 <h2><span id="三-仿真级别归属只认执行行">三、仿真级别归属只认执行行</span></h2><p>仿真结论是否可信，取决于平台如何判断实际使用了哪一级，而不是证据文件里出现了哪些关键词。若直接把整段证据文本交给正则，报告里一句“整机失败，降级到 qemu-user”，<code>qemu-user</code> 就会命中组件级特征；组件级优先级又高于整机，一次成功的整机验证就可能被判成函数级，触发“级别不在策略内”或“未先尝试整机”的假缺口。</p>
 <p>一种典型误判是，整机尝试的转录已经落在漏洞资料目录里，却没有登记进 evidence，报告里又有一句括号说明。正则把说明当成执行，缺口就变成假的。这类误判看起来像模型没做验证，实际是平台没有区分“说明”和“执行”。</p>
 <p>归属层把文本分成执行行和说明行。只有命令提示符、工具调用、运行结果这些执行行参与成功级别判定；说明、备选、降级、假设一律不算。成功级别取最高成功级别，整机高于单服务，单服务高于函数级；尝试痕迹允许来自失败转录，还会扫描漏洞资料目录里的 transcript 和 log，解决证据落盘但没有登记进 evidence 的假缺口。</p>
@@ -335,7 +335,7 @@
 <p>平台把压缩放在模型网关的转发路径上。档位配置了上下文预算，就得到压缩阈值；请求转发前先估算会话体积，越过阈值 90% 就开始裁，裁到阈值 60%，给下一轮增长留余量。首段 system 永不裁剪，<code>assistant(tool_calls)</code> 和它后面的全部 <code>tool</code> 回执按原子组处理，要么整体保留，要么整体丢弃，绝不制造缺 <code>tool_call_id</code> 的孤儿消息。被丢掉的条数会合成一条 user 提示，告诉 Agent 早期上下文已压缩，工作成果还在 <code>/workspace</code> 和 <code>artifacts/</code>。</p>
 <figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/modelgateway/compress.go:30</span></span><br><span class="line"><span class="keyword">const</span> (</span><br><span class="line">    contextCompressTrigger = <span class="number">90</span> <span class="comment">// 估算水位达到阈值的 90% 才动手</span></span><br><span class="line">    contextCompressTarget  = <span class="number">60</span> <span class="comment">// 裁到阈值的 60%，留出下一轮增长余量</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/modelgateway/compress.go:178</span></span><br><span class="line"><span class="function"><span class="keyword">func</span> <span class="title">compressContextMessages</span><span class="params">(messages []<span class="keyword">map</span>[<span class="type">string</span>]json.RawMessage, threshold <span class="type">int</span>)</span></span> []<span class="keyword">map</span>[<span class="type">string</span>]json.RawMessage &#123;</span><br><span class="line">    <span class="keyword">if</span> estimateTokens(messages) &lt; threshold*contextCompressTrigger/<span class="number">100</span> &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">nil</span></span><br><span class="line">    &#125;</span><br><span class="line">    target := threshold * contextCompressTarget / <span class="number">100</span></span><br><span class="line">    messages, _ = truncateOversizedMessages(messages, threshold)</span><br><span class="line">    bounds := groupBoundaries(messages)</span><br><span class="line">    <span class="comment">// 首段 system 永不裁剪；assistant(tool_calls) 与全部 tool 回执按原子组取舍</span></span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
-<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img3.png"></p>
+<p><img src="/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img3.png"></p>
 <p>压缩还要处理两个边界。单条超大 tool 回执会先做头尾截断，否则它作为不可拆分的原子组永远裁不动；请求体上限从 4MB 提到 32MB，因为最需要压缩的恰恰是这种巨型请求。阈值也不是快照，<code>EffectiveContextTokens</code> 会按任务当前模型档位现场重算，用户改完配置，巡检、网关和恢复预检同时生效。</p>
 <p>压缩是确定性裁剪，不经过模型，因此不会引入新的幻觉，也不会改变工具调用的配对关系。长任务不会因为上下文增长被暂停，413 也不会被当成任务失败。</p>
 <h2><span id="五-回合异常应先自救">五、回合异常应先自救</span></h2><p>推理模型在输出预算紧张时，可能把全部 token 花在思考阶段，触发 <code>stopReason=length</code>，也可能只输出文字而不调用工具，或者直接返回空内容。若平台在连续几轮没有进展后直接暂停，用户只会看到一句“任务已暂停”，既不知道是截断、空响应还是工具调用缺失，也不知道平台是否尝试过恢复。如果纠偏提示只说“继续”，没有携带台账结构、阶段枚举和下一步命令，模型即使被唤醒也只能继续猜。</p>
@@ -343,7 +343,7 @@
 <p>第二层按进展决定是否继续。纠偏进度用进度签名衡量，台账待判数、段落填充、发现数、报告落盘和阶段任一变化都算有进展；只有连续 3 次纠偏后签名仍不变才转暂停。纠偏投递绕过普通空转续跑的防抖，否则第二次修复会被十分钟节流挡住，任务仍然停在原地。同一窗口只投一条纠偏提示，避免段落引导和台账提醒同时涌进会话。</p>
 <figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/settle_recovery.go:65</span></span><br><span class="line">signature := s.auditProgressSignature(task)</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="keyword">if</span> state.Signature != <span class="string">&quot;&quot;</span> &amp;&amp; state.Signature != signature &#123;</span><br><span class="line">    state.Attempts = <span class="number">0</span> <span class="comment">// 上一轮纠偏后确有推进，额度清零</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">if</span> state.Attempts &gt;= maxSettleRepairs &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="literal">false</span></span><br><span class="line">&#125;</span><br><span class="line">state.Attempts++</span><br><span class="line">state.Signature = signature</span><br></pre></td></tr></table></figure>
 
-<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img4.png"></p>
+<p><img src="/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img4.png"></p>
 <p>暂停原因会写明底层形态、纠偏次数和具体阻塞项，而不是一句模糊的等待提示。遇到无法归类的回合，平台会发 <code>audit.settle.unclassified</code>，把 stopReason、输出 tokens、是否含工具调用、是否空响应这些原始观测都带上，不再静默归到“模型异常”。</p>
 <h2><span id="六-门阀逻辑-yaml-化">六、门阀逻辑 YAML 化</span></h2><p>审计流水线的判断逻辑如果散落在 Go 代码里，每次调整章节阈值、步骤数量、打回话术或利用要求都要改代码、重新编译、重新发版，不同项目也无法使用不同的交付口径。平台把复核门、收口门、填充门和仿真门抽象成“门 → 有序校验节点 → 打回话术”的注册表，每个节点包含类型、启停、参数、话术、锁定标记和可选的表达式判定。</p>
 <p>YAML 逻辑链是这套注册表的可编辑表示。<code>chain</code> 的顺序就是判定顺序，节点可以启停、重排、改参数、改话术；需要更复杂的判定时，节点可以切换到 <code>logicMode: expr</code>，由 <code>script</code> 接管判定。这样门阀从硬编码逻辑变成了可版本化、可审阅的配置，不需要改 Go 代码就能适配不同项目的交付要求。</p>
@@ -352,7 +352,7 @@
 <p>高自定义不能以牺牲门阀可靠性为代价。YAML 解析使用严格模式，未知字段直接报错；节点类型走白名单，未知类型保存即拒绝；关键节点的参数被锁定，只能改打回话术；覆盖文件缺失或损坏时回退内置默认定义。</p>
 <figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// internal/agent/gates.go:278</span></span><br><span class="line"><span class="keyword">type</span> gateYAMLChain <span class="keyword">struct</span> &#123;</span><br><span class="line">    ID        <span class="type">string</span>         <span class="string">`yaml:&quot;id&quot;`</span></span><br><span class="line">    Type      <span class="type">string</span>         <span class="string">`yaml:&quot;type&quot;`</span></span><br><span class="line">    Enabled   *<span class="type">bool</span>          <span class="string">`yaml:&quot;enabled,omitempty&quot;`</span></span><br><span class="line">    Message   <span class="type">string</span>         <span class="string">`yaml:&quot;message,omitempty&quot;`</span></span><br><span class="line">    Params    <span class="keyword">map</span>[<span class="type">string</span>]any <span class="string">`yaml:&quot;params,omitempty&quot;`</span></span><br><span class="line">    Locked    <span class="type">bool</span>           <span class="string">`yaml:&quot;locked,omitempty&quot;`</span></span><br><span class="line">    LogicMode <span class="type">string</span>         <span class="string">`yaml:&quot;logicMode,omitempty&quot;`</span></span><br><span class="line">    Script    <span class="type">string</span>         <span class="string">`yaml:&quot;script,omitempty&quot;`</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/agent/gates.go:312</span></span><br><span class="line">decoder := yaml.NewDecoder(strings.NewReader(text))</span><br><span class="line">decoder.KnownFields(<span class="literal">true</span>)</span><br><span class="line"><span class="keyword">if</span> err := decoder.Decode(&amp;doc); err != <span class="literal">nil</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;YAML 解析失败：%w&quot;</span>, err)</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// internal/agent/gates.go:185</span></span><br><span class="line"><span class="keyword">if</span> !allowed[check.Type] &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;校验节点 %q 的类型 %q 不在白名单内&quot;</span>, check.ID, check.Type)</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">if</span> check.Locked &amp;&amp; !gateParamsEqual(check.Params, baseCheck.Params) &#123;</span><br><span class="line">    <span class="keyword">return</span> fmt.Errorf(<span class="string">&quot;校验节点 %q 已锁定：判断参数不可编辑，仅打回话术可修改&quot;</span>, check.ID)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
-<p><img src="/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/img5.png"></p>
+<p><img src="/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/img5.png"></p>
 <p>表达式通道也不是任意代码执行。表达式由 expr-lang 在闭集环境求值，环境只提供判定所需字段和纯函数 helper，语言面不含循环、IO 或任意方法调用，不能触网、读写文件或执行命令；保存时先编译，编译失败拒绝保存；运行期任何异常一律 fail-closed，判不通过并以错误信息作为打回原因。门阀定义每次保存会记录日志，恢复默认等于删除覆盖文件，回到内置定义。</p>
 <p>这套设计把“可定制”和“可验证”放在一起。项目可以自由编排节点、参数和话术，但不能引入未知校验器，也不能改掉关键节点的判定参数；配置写错会在保存时被拒绝，运行时出错会阻塞而不是放行。</p>
 <h2><span id="七-ai-可以撤回误报但不能推翻人工确认">七、AI 可以撤回误报，但不能推翻人工确认</span></h2><p>已登记的漏洞可能后来被判定为误报，例如凭据可以经管理界面修改，属于弱口令而不是硬编码；也可能登记本身有误，例如重复登记或登记错键。如果只有人工驳回一条路，AI 只能继续为这个漏洞产出材料，或者停下来等待操作员，前者浪费算力，后者阻塞流水线。</p>
@@ -430,10 +430,10 @@
       </div>
       <div>
         <span class="icon-brush"></span>
-        36.9k
+        43.3k
         &nbsp;|&nbsp;
         <span class="icon-coffee"></span>
-        03:50
+        04:15
       </div>
       <div>
         <span class="icon-eye"></span>
@@ -466,7 +466,7 @@
 <div class="sidebar-state">
   <div class="sidebar-state-article">
     <div>文章</div>
-    <div class="sidebar-state-number">87</div>
+    <div class="sidebar-state-number">89</div>
   </div>
   <div class="sidebar-state-category">
     <div>分类</div>
@@ -617,13 +617,13 @@
       <script data-pjax>
         window.REIMU_POST = {
           author: "JiuZero",
-          title: "FirmAudit2 的六个关键设计，让审计链路可验证、可恢复、可编排",
-          url: "https://jiuzero.github.io/2026/11/25/FirmAudit2%20%E7%9A%84%E5%85%AD%E4%B8%AA%E5%85%B3%E9%94%AE%E8%AE%BE%E8%AE%A1%EF%BC%8C%E8%AE%A9%E5%AE%A1%E8%AE%A1%E9%93%BE%E8%B7%AF%E5%8F%AF%E9%AA%8C%E8%AF%81%E3%80%81%E5%8F%AF%E6%81%A2%E5%A4%8D%E3%80%81%E5%8F%AF%E7%BC%96%E6%8E%92/",
+          title: "FirmAudit2：3个月时间从二进制审计到CNVD总榜",
+          url: "https://jiuzero.github.io/2026/11/25/FirmAudit2%EF%BC%9A3%E4%B8%AA%E6%9C%88%E6%97%B6%E9%97%B4%E4%BB%8E%E4%BA%8C%E8%BF%9B%E5%88%B6%E5%AE%A1%E8%AE%A1%E5%88%B0CNVD%E6%80%BB%E6%A6%9C/",
           excerpt: "",
           description: "",
           stripContent: "一、先交代问题设定FirmAudit2 是运行在 Windows 上的固件审计工作台，底层通过 WSL2 隔离执行环境，模型负责分析固件、定位漏洞与组织验证，平台负责约束流程、保存证据并判定交付条件。这篇只讨论六个后端设计，分别落在仿真策略、级别归属、上下文压缩、回合恢复、门阀定制和误报撤回上。 这条链路有三个绕不开的约束。  仿真结论必须可验证，平台要知道目标实际用了哪一级仿真，而不是只看模型在报告里写了什么。 长时间运行的模型会话会遇到上下文上限和回合异常，平台必须能裁剪、重试或恢复，而不是",
           date: "Wed Nov 25 2026 16:00:00 GMT+0800",
-          updated: "Wed Dec 30 2026 01:40:24 GMT+0800",
+          updated: "Wed Dec 30 2026 17:16:01 GMT+0800",
           cover: "/images/banner.webp",
         };
       </script>

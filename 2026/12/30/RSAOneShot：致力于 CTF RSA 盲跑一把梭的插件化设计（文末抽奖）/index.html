@@ -1,0 +1,1446 @@
+  <!DOCTYPE html>
+  <html lang="zh-CN"  
+      data-theme-mode="auto"
+  >
+  <head>
+  <meta charset="utf-8">
+  
+  
+  
+  <script>window.REIMU_CONFIG = {};window.REIMU_CONFIG.clipboard_tips = {"success":{"zh-CN":"复制成功 (*^▽^*)","en":"Copy successfully (*^▽^*)"},"fail":{"zh-CN":"复制失败 (ﾟ⊿ﾟ)ﾂ","en":"Copy failed (ﾟ⊿ﾟ)ﾂ"},"copyright":{"enable":false,"count":50,"license_type":"by-nc-sa"}};window.REIMU_CONFIG.clipboard_tips.copyright.content = '本博客所有文章除特别声明外，均采用 BY-NC-SA 许可协议。转载请注明出处！';window.REIMU_CONFIG.outdate = {"enable":true,"daysAgo":180,"message":{"en":"This article was last updated on {time}. Please note that the content may no longer be applicable.","zh-CN":"本文最后更新于 {time}，请注意文中内容可能已不适用。","zh-TW":"本文最後更新於 {time}，請注意文中內容可能已不適用。","ja":"この記事は最終更新日：{time}。記載内容が現在有効でない可能性がありますのでご注意ください。","pt-BR":"Este artigo foi atualizado pela última vez em {time}. Observe que o conteúdo pode não ser mais aplicável."}};window.REIMU_CONFIG.code_block = {"expand":true};window.REIMU_CONFIG.base = 'https://jiuzero.github.io';window.REIMU_CONFIG.relative = '/';window.REIMU_CONFIG.i18n_languages = ["en"];</script>
+  <title>
+    RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖） | JiuZero&#39;s Blog
+  </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:400,400italic,700,700italic|Noto Serif SC:400,400italic,700,700italic&display=swap" media="print" onload="this.media='all'">
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/regular.min.css" integrity="sha384-4qYppzjH8EiA+cGdaubu2vL7Rk8WGiqCSj7oRuP1uwtFWkfKNHD20lPfcrbQc8dU" crossorigin="anonymous">
+<link rel="stylesheet" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/solid.min.css" integrity="sha384-wbMWab3UDSPm2kvIgVOn&#x2F;d9KPTecgPU1+Nb3zoQrm&#x2F;oVu0EkPL6IaKinjbwW0rum" crossorigin="anonymous">
+
+    <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/brands.min.css" integrity="sha384-KTGeC2hIMzpeQakhsmzB9bZfhCD5xZZCgI1iZH6f/O457SxzlkzTQg/WXFNoi3ih" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v5-font-face.min.css" integrity="sha384-nJ1ThfldViXoLpJ6jlKcP2beas8BMbYq26SG9Hi8cH89bZi4RZ644v7helMCqJxd" crossorigin="anonymous">
+<link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/@fortawesome/fontawesome-free@7.1.0/css/v4-font-face.min.css" integrity="sha384-UlkrhOIvZxJFd4MElSUp7ow6/RUeYKi/orfCZIRRiOENFuQPIAA3T3HjYfmBRhNq" crossorigin="anonymous">
+    
+<link rel="stylesheet" href="/css/loader.css">
+
+    <meta name="description" content="众所周知，CTF 需要的是效率与能力的兼顾，而 RSA 又是知识的积累与经验的积累，那有没有办法把经验与知识沉淀下来作为一套代码？ 其实RSA一把梭工具并非没有前者，只是获取工具的前置工具过于“苛刻”（某一把梭程序完整版居然要40大洋？） 其实更主要的原因是它这款程序的设计并没有插件化设计，不具备自拓展完善能力。作为一个追求高度自定义化、期望由用户决定工具能力上限的开发者，这无疑对我是一种打击。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）">
+<meta property="og:url" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/index.html">
+<meta property="og:site_name" content="JiuZero&#39;s Blog">
+<meta property="og:description" content="众所周知，CTF 需要的是效率与能力的兼顾，而 RSA 又是知识的积累与经验的积累，那有没有办法把经验与知识沉淀下来作为一套代码？ 其实RSA一把梭工具并非没有前者，只是获取工具的前置工具过于“苛刻”（某一把梭程序完整版居然要40大洋？） 其实更主要的原因是它这款程序的设计并没有插件化设计，不具备自拓展完善能力。作为一个追求高度自定义化、期望由用户决定工具能力上限的开发者，这无疑对我是一种打击。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig1.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig2.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig3.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig4.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig5.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig6.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig7.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig8.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig9.png">
+<meta property="og:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig10.png">
+<meta property="article:published_time" content="2026-12-30T09:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T09:21:24.765Z">
+<meta property="article:author" content="JiuZero">
+<meta property="article:tag" content="Development">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig1.png">
+    <link rel="alternate" href="/atom.xml" title="JiuZero's Blog" type="application/atom+xml">
+    <link rel="shortcut icon" href="/images/favicon.ico">
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  <link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" href="https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.css" integrity="sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE" crossorigin="anonymous">
+      
+<link rel="stylesheet" href="https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.css" integrity="sha384-X7z7PUv2B67D8sPJyzDyGZSco1ADwmdI7ed4eCGtTKkClfyDFpPL9WgAn9XVr&#x2F;Io" crossorigin="anonymous">
+
+    
+<script src="https://npm.webcache.cn/pace-js@1.2.4/pace.min.js" integrity="sha384-k6YtvFUEIuEFBdrLKJ3YAUbBki333tj1CSUisai5Cswsg9wcLNaPzsTHDswp4Az8" crossorigin="anonymous"></script>
+
+    
+<link rel="stylesheet" href="https://npm.webcache.cn/@reimujs/aos@0.1.2/dist/aos.css" integrity="sha384-GMRP93c6Hkz9JVKGAuRR3nTS7M07RwPgTFenXiosjq2VbVgvdDNcz1g6Mkj8AONa" crossorigin="anonymous">
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+  <body>
+      <div id='loader'>
+    <div class="loading-left-bg loading-bg"></div>
+    <div class="loading-right-bg loading-bg"></div>
+    <div class="spinner-box">
+      <div class="loading-taichi ">
+          <img src="/images/loading.gif" alt="loading" />
+      </div>
+      <div class="loading-word">加载中...</div>
+    </div>
+  </div>
+  <script>
+    var time = null;
+    var loaderEl = document.getElementById('loader');
+    var startLoading = () => {
+      time = Date.now();
+      loaderEl.classList.remove("loading");
+    }
+    var hideLoader = () => {
+      document.body.style.overflow = 'auto';
+      loader.classList.add('loading');
+    };
+
+    var endLoading = () => {
+      if (!time) {
+        hideLoader();
+      } else {
+        if (Date.now() - time > 500) {
+          time = null;
+          hideLoader();
+        } else {
+          setTimeout(endLoading, 500 - (Date.now() - time));
+          time = null;
+        }
+      }
+    }
+    window.addEventListener('DOMContentLoaded', endLoading);
+    loaderEl.addEventListener('click', endLoading);
+  </script>
+<div id="copy-tooltip"></div>
+<div id="heatmap-tooltip"></div>
+
+
+    <div id="container">
+      <div id="wrap">
+        <div id="header-nav">
+  <nav id="main-nav" aria-label="Primary navigation">
+        <a class="main-nav-link-wrap" href="/">
+            <div class="main-nav-icon icon ">
+                  &#xf015;
+            </div>
+          <span class="main-nav-link">首页</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/archives">
+            <div class="main-nav-icon icon ">
+                  &#xf187;
+            </div>
+          <span class="main-nav-link">归档</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/about">
+            <div class="main-nav-icon icon ">
+                  &#xf007;
+            </div>
+          <span class="main-nav-link">关于</span>
+        </a>
+        <a class="main-nav-link-wrap" href="/friend">
+            <div class="main-nav-icon icon ">
+                  &#xf500;
+            </div>
+          <span class="main-nav-link">友链</span>
+        </a>
+    <a id="main-nav-toggle" class="nav-icon" aria-label="Toggle navigation" role="button"></a>
+  </nav>
+  <nav id="sub-nav" aria-label="Secondary navigation">
+      <a id="nav-rss-link" class="nav-icon" href="/atom.xml" title="RSS 订阅" aria-label="RSS 订阅" target="_blank"></a>
+      <a id="nav-search-btn" class="nav-icon popup-trigger" title="搜索" aria-label="搜索"></a>
+  </nav>
+    <nav id="i18n-nav" aria-label="Language selection">
+      <div class="custom-dropdown">
+        <div class="select-selected" id="select-selected" role="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language menu">
+          <span id="nav-language-btn" class="nav-icon" style="padding: 0 20px 0 0"></span>
+          <span id="selected-lang">简体中文</span>
+        </div>
+        <ul class="select-items" id="select-items" role="listbox" aria-label="Languages">
+            <li data-value="zh-CN" role="option" class="selected" aria-selected="true">简体中文</li>
+            <li data-value="en" role="option" aria-selected="false">English</li>
+        </ul>
+      </div>
+      <script>
+        var selectSelected = document.getElementById("select-selected");
+        var selectedLang = document.getElementById("selected-lang");
+        var selectItems = document.getElementById("select-items");
+        var selectOptions = selectItems.querySelectorAll("li");
+
+        selectSelected.addEventListener("click", () => {
+          selectItems.classList.toggle("show");
+          var expanded = selectSelected.getAttribute("aria-expanded") === "true";
+          selectSelected.setAttribute("aria-expanded", (!expanded).toString());
+        });
+
+        selectOptions.forEach((item) => {
+          item.addEventListener("click", () => {
+            const langMap = {};
+              langMap['zh-CN'] = '/2026/12/30/RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）/';
+              langMap['en'] = '/en/2026/12/30/RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）/';
+            selectedLang.textContent = item.textContent;
+            selectItems.classList.remove("show");
+            selectOptions.forEach((option) => {
+              option.classList.remove("selected");
+            });
+            item.classList.add("selected");
+            window.location = langMap[item.dataset.value];
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          if (!event.target.closest(".custom-dropdown")) {
+            selectItems.classList.remove("show");
+            selectSelected.setAttribute("aria-expanded", "false");
+          }
+        });
+      </script>
+    </nav>
+</div>
+<header id="header" aria-label="Site header">
+    <picture></picture>
+    <img  fetchpriority="high" src="https://cdn.8845.top/p/pc/20260706_093320_9c72d40e1a00.webp" alt="RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）">
+  <div id="header-outer">
+    <div id="header-title">
+          <span id="logo">
+            <h1 data-aos="slide-up">RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）</h1>
+          </span>
+        <h2 id="subtitle-wrap" data-aos="slide-down">
+        </h2>
+    </div>
+  </div>
+</header>
+
+        <div id="content" aria-label="Page content"  class="sidebar-right" >
+          <aside id="sidebar" aria-label="Sidebar">
+  <div class="sidebar-wrapper-container sticky">
+  <div class="sidebar-wrapper">
+    <div class="sidebar-wrap" data-aos="fade-up">
+          <div class="sidebar-toc-sidebar"><h3 class="toc-title">文章目录</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">用优先级调度替代题型判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">未知整数的语义推断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">执行结果表与假命中识别</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">缺少 flag 头时的中断策略</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">插件外置与文件级扩展</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">76 个插件能力边界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">7.</span> <span class="toc-text">项目规模</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">8.</span> <span class="toc-text">定价与获取方式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">9.</span> <span class="toc-text">参考来源</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.1.</span> <span class="toc-text">题型总结与题解站</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.2.</span> <span class="toc-text">zhile 的逐篇题解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.3.</span> <span class="toc-text">题解仓库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.4.</span> <span class="toc-text">羊城杯与 GKCTF 的原始题解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.5.</span> <span class="toc-text">题库与合集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.6.</span> <span class="toc-text">算法与理论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">10.</span> <span class="toc-text">彩蛋</span></a></li></ol>
+</div>
+</div>
+          <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>文章</div>
+    <div class="sidebar-state-number">89</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>分类</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>标签</div>
+    <div class="sidebar-state-number">11</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/" aria-label="首页"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">首页</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/archives" aria-label="归档"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">归档</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/about" aria-label="关于"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">关于</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/friend" aria-label="友链"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">友链</div>
+      </div>
+</div>
+</div>
+          <div class="sidebar-btn-wrapper" style="position:static">
+            <div class="sidebar-toc-btn current"></div>
+            <div class="sidebar-common-btn"></div>
+          </div>
+    </div>
+  </div>
+  <div class="sidebar-widget">
+  </div>
+  </div>
+</aside>
+
+          <section id="main" aria-label="Main content"><article id="post-RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）" class="h-entry article" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-inner" data-aos="fade-up">
+    <div class="article-meta">
+      <div class="article-date">
+  <span class="article-date-link icon-calendar" data-aos="zoom-in">
+    <time datetime="2026-12-30T09:00:00.000Z" itemprop="datePublished">2026-12-30</time>
+    <time style="display: none;" id="post-update-time">2026-12-30</time>
+  </span>
+    <span class="article-date-link icon-calendar-plus" data-aos="zoom-in">
+      <time datetime="2026-12-30T09:21:24.765Z" itemprop="dateModified">2026-12-30</time>
+    </span>
+</div>
+
+    </div>
+    
+    <div class="hr-line"></div>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+        <div class="warning custom-block" id="outdate-blockquote" style="display: none;">
+          <p class="custom-block-title">WARNING</p>
+          <p></p>
+        </div>
+        <p>众所周知，CTF 需要的是效率与能力的兼顾，而 RSA 又是知识的积累与经验的积累，那有没有办法把经验与知识沉淀下来作为一套代码？</p>
+<p>其实RSA一把梭工具并非没有前者，只是获取工具的前置工具过于“苛刻”（某一把梭程序完整版居然要40大洋？）</p>
+<p>其实更主要的原因是它这款程序的设计并没有插件化设计，不具备自拓展完善能力。作为一个追求高度自定义化、期望由用户决定工具能力上限的开发者，这无疑对我是一种打击。</p>
+<p>于是在我一套“鲸鱼劵”的投喂下，RSAOneShot 就诞生了：一套<strong>插件化</strong>的面向<strong>CTF萌新</strong>的<strong>RSA类型题</strong>轻松一把梭工具。</p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig1.png" alt="RSAOneShot 配图 1"></p>
+<p>依旧EasyGUI极简风设计，不浪费Tokens在前端排版美化上。</p>
+<h2><span id="用优先级调度替代题型判断">用优先级调度替代题型判断</span></h2><p>传统 RSA 工具要你先根据检验判断出题型。你说是共模，它跑共模脚本；你说是 Wiener，它跑连分数。而问题就在这里，题目不会在压缩包里附一张纸条告诉你自己是什么类型，这里需要的是经验的判断。</p>
+<p>但RSAOneShot反过来。参数丢进去，几十个插件按优先级挨个上，谁先跑通谁停。（把 RSA 题型的经验判断转变为单纯的脚本爆破：说得好听叫降维打击，说得难听叫蒙题…）</p>
+<p>大肥鱼说：插件排序也要有讲究。比如判断 gcd(c, n) 是不是 1 这种操作几乎不花时间，可以放最前头。要几秒到几十秒的分解、格攻击排后面。每个插件有自己的超时，跑超了只跳过它一个，邻居不受影响（我：[点头]）</p>
+<h2><span id="未知整数的语义推断">未知整数的语义推断</span></h2><p>参数不一定带名字，题面粘进来就行（RSA CTFer萌新狂喜）</p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig2.png" alt="RSAOneShot 配图 2"></p>
+<p>整段 exp、作者 print 出来的一串裸数字、带中文注释的说明，都能贴。程序自己认 n、e、c、dp、phi 这些字段，一次混了好几组也能拆开。</p>
+<p>真正拿不准的是没名字的数。作者写 <code>print(pow(m, e, p * q))</code>，你抄下来就是一个光秃秃的大整数，它到底是密文还是 p 加 q，谁也看不出。但是程序还有后手！</p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig3.png" alt="RSAOneShot 配图 3"></p>
+<p>选 unknown，让程序按几条能验算的关系自己判。</p>
+<table>
+<thead>
+<tr>
+<th>观察到的事实</th>
+<th>判定为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>n 能被它整除，而且它是素数</td>
+<td>p 或 q</td>
+</tr>
+<tr>
+<td>n 减它再加一，能拆成两个因子相乘</td>
+<td>phi</td>
+</tr>
+<tr>
+<td>它的平方减去 4n 是完全平方数</td>
+<td>p 加 q</td>
+</tr>
+</tbody></table>
+<h2><span id="执行结果表与假命中识别">执行结果表与假命中识别</span></h2><p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig4.png" alt="RSAOneShot 配图 4"></p>
+<p>每个插件一行，状态、明文预览、耗时都摆在程序界面上。有的插件完成了分解却没拿到明文，有的解出一段乱码说明方向歪了。选中一行还能看完整明文和它用的数学方法。（这样也方便后续插件的完善排查与解题的思路推进）</p>
+<h2><span id="缺少-flag-头时的中断策略">缺少 flag 头时的中断策略</span></h2><p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig5.png" alt="RSAOneShot 配图 5"></p>
+<p>插件解出一段可读文字但没带 flag 头的时候，工具不替你做主。弹框问一句，继续跑还是就此停下。（这是我要大肥鱼做的人性化设计）</p>
+<h2><span id="插件外置与文件级扩展">插件外置与文件级扩展</span></h2><p>这里是应用的z0scan的设计理念：程序打成 exe 之后，插件没有编译进去，躺在 exe 旁边的 plugins 文件夹里。发现工具能力的缺失、想加一种新题型的时候，写个插件丢进去，重启就生效。</p>
+<h2><span id="76-个插件能力边界">76 个插件能力边界</span></h2><p><strong>基础链路（10 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>basic_decrypt</code></td>
+<td>p、q 或 d 已知，直接算 φ、d、m</td>
+</tr>
+<tr>
+<td><code>n_prime</code></td>
+<td>模数本身就是素数，φ 取 n 减一</td>
+</tr>
+<tr>
+<td><code>takagi</code></td>
+<td>n 等于 p 的 b 次方乘 q，φ 按幂次算</td>
+</tr>
+<tr>
+<td><code>schmidt_samoa</code></td>
+<td>N 等于 p²q、e 等于 N、给了 d</td>
+</tr>
+<tr>
+<td><code>private_key_from_factors</code></td>
+<td>p、q、e 三样齐了，只求私钥</td>
+</tr>
+<tr>
+<td><code>multi_cipher</code></td>
+<td>多段密文逐行解开</td>
+</tr>
+<tr>
+<td><code>phi_leak</code></td>
+<td>已知 φ(n)，反解 p 加 q 再解二次方程</td>
+</tr>
+<tr>
+<td><code>sum_leak</code></td>
+<td>已知 p 加 q</td>
+</tr>
+<tr>
+<td><code>crt_cipher</code></td>
+<td>只有 c mod p 和 c mod q 两片</td>
+</tr>
+<tr>
+<td><code>d_leak</code></td>
+<td>私钥 d 直接泄漏</td>
+</tr>
+</tbody></table>
+<p><strong>分解链路（21 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gcd_cipher_n</code></td>
+<td>gcd(c, n) 不是 1，一次就出因子</td>
+</tr>
+<tr>
+<td><code>prime_power</code></td>
+<td>n 是某个素数的幂</td>
+</tr>
+<tr>
+<td><code>nextprime_pair</code></td>
+<td>n 等于 nextprime(p) 乘 nextprime(q)</td>
+</tr>
+<tr>
+<td><code>linear_hint</code></td>
+<td>a·p 加 b·q 等于 h 的线性提示</td>
+</tr>
+<tr>
+<td><code>q_inv_e_p</code></td>
+<td>q 就是 e 关于 p 的模逆</td>
+</tr>
+<tr>
+<td><code>ratio_float</code></td>
+<td>给了 p 除以 q 的高精度小数</td>
+</tr>
+<tr>
+<td><code>crt_fault</code></td>
+<td>CRT 故障签名，两份结果一比就分解</td>
+</tr>
+<tr>
+<td><code>common_prime</code></td>
+<td>多组 n 两两求 gcd，批量提公因子</td>
+</tr>
+<tr>
+<td><code>small_factor</code></td>
+<td>一百万以内的小素因子试除</td>
+</tr>
+<tr>
+<td><code>fermat</code></td>
+<td>p 和 q 挨得很近</td>
+</tr>
+<tr>
+<td><code>mersenne_factor</code></td>
+<td>梅森数里藏着因子</td>
+</tr>
+<tr>
+<td><code>special_prime_factor</code></td>
+<td>费马数、Fibonacci、阶乘加减一、primorial 加减一</td>
+</tr>
+<tr>
+<td><code>multi_prime</code></td>
+<td>三个及以上素因子的 RSA</td>
+</tr>
+<tr>
+<td><code>prime_chain_small</code></td>
+<td>相邻素数串成的多因子链</td>
+</tr>
+<tr>
+<td><code>small_fraction</code></td>
+<td>p 除以 q 接近某个小分数或整数倍</td>
+</tr>
+<tr>
+<td><code>pollard_pm1</code></td>
+<td>p 减一很光滑</td>
+</tr>
+<tr>
+<td><code>pollard_rho</code></td>
+<td>通用 rho 分解</td>
+</tr>
+<tr>
+<td><code>many_small_factors</code></td>
+<td>n 是很多小素数乘出来的</td>
+</tr>
+<tr>
+<td><code>williams_p1</code></td>
+<td>p 加一光滑，Williams 攻击</td>
+</tr>
+<tr>
+<td><code>small_n</code></td>
+<td>模数小，几种分解法一起上</td>
+</tr>
+<tr>
+<td><code>sage_factor</code></td>
+<td>交给 SageMath 的通用分解兜底</td>
+</tr>
+</tbody></table>
+<p><strong>指数链路（13 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>huge_mod_root</code></td>
+<td>模数大得离谱，c 根本没取过模</td>
+</tr>
+<tr>
+<td><code>e_known_plain</code></td>
+<td>给了明文，反过来推 e</td>
+</tr>
+<tr>
+<td><code>doubling_ladder</code></td>
+<td>平方被写成连加，走倍增阶梯还原</td>
+</tr>
+<tr>
+<td><code>low_e_root</code></td>
+<td>小指数，m 的 e 次方比 n 还小</td>
+</tr>
+<tr>
+<td><code>low_e_kbrute</code></td>
+<td>小指数，逐个 k 试 c 加 k·n 开根</td>
+</tr>
+<tr>
+<td><code>char_brute</code></td>
+<td>明文逐字符枚举，配已知前缀</td>
+</tr>
+<tr>
+<td><code>wiener</code></td>
+<td>解密指数 d 太小，走连分数</td>
+</tr>
+<tr>
+<td><code>linear_pad_root</code></td>
+<td>线性填充加小指数</td>
+</tr>
+<tr>
+<td><code>e_brute</code></td>
+<td>公钥指数 e 没给，在区间里爆破</td>
+</tr>
+<tr>
+<td><code>rabin_e2</code></td>
+<td>Rabin 加密，e 等于 2</td>
+</tr>
+<tr>
+<td><code>e_pow2</code></td>
+<td>e 是 2 的 k 次方</td>
+</tr>
+<tr>
+<td><code>ed_exchange</code></td>
+<td>题面把 d 写成了 e</td>
+</tr>
+<tr>
+<td><code>e_not_coprime_phi</code></td>
+<td>e 和 φ 不互素，分模开根再拼</td>
+</tr>
+</tbody></table>
+<p><strong>泄露链路（15 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>pq_square_sum</code></td>
+<td>给了 p² 加 q²</td>
+</tr>
+<tr>
+<td><code>phi_multiple</code></td>
+<td>给了 φ 的倍数或 λ</td>
+</tr>
+<tr>
+<td><code>gift_minus_one</code></td>
+<td>gift 减一是 q·r 的倍数</td>
+</tr>
+<tr>
+<td><code>crt_sig_pow</code></td>
+<td>CRT 合并签名的小幂泄露</td>
+</tr>
+<tr>
+<td><code>dp_leak</code></td>
+<td>dp 或 dq 泄漏</td>
+</tr>
+<tr>
+<td><code>dpdq_leak</code></td>
+<td>只有 dp 加 dq，连 e 都没有</td>
+</tr>
+<tr>
+<td><code>product_shift_leak</code></td>
+<td>给了 (p 加 k)(q 加 k)</td>
+</tr>
+<tr>
+<td><code>xor_leak</code></td>
+<td>给了 p 异或 q</td>
+</tr>
+<tr>
+<td><code>small_dp</code></td>
+<td>dp 极小，枚举着试</td>
+</tr>
+<tr>
+<td><code>dp_partial</code></td>
+<td>只给 dp 的高位</td>
+</tr>
+<tr>
+<td><code>xor_shift_inv</code></td>
+<td>移位异或之后反解 p</td>
+</tr>
+<tr>
+<td><code>quartic_ratio</code></td>
+<td>e 是四次式的比值</td>
+</tr>
+<tr>
+<td><code>gm_2k_power_residue</code></td>
+<td>GM 加密，一次泄一段 k 位</td>
+</tr>
+<tr>
+<td><code>power_hint_elim</code></td>
+<td>幂式 hint，指数里藏着另一个素因子</td>
+</tr>
+<tr>
+<td><code>gift_index_elgamal</code></td>
+<td>gift 泄露的 ElGamal，按片出 md5</td>
+</tr>
+</tbody></table>
+<p><strong>多密钥链路（8 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>e_product_common</code></td>
+<td>两个指数的乘积和 φ 不互素</td>
+</tr>
+<tr>
+<td><code>multi_exp_same_msg</code></td>
+<td>同模数、多指数签同一段明文</td>
+</tr>
+<tr>
+<td><code>crt_recover</code></td>
+<td>纯 CRT 余数还原</td>
+</tr>
+<tr>
+<td><code>common_modulus</code></td>
+<td>共模攻击</td>
+</tr>
+<tr>
+<td><code>hastad</code></td>
+<td>Håstad 广播，e 可以是任意值</td>
+</tr>
+<tr>
+<td><code>common_private_d</code></td>
+<td>多组密钥共用同一个 d</td>
+</tr>
+<tr>
+<td><code>parts_join</code></td>
+<td>每组解出一段明文，拼成整面 flag</td>
+</tr>
+<tr>
+<td><code>cross_ratio_split</code></td>
+<td>两个模数的比值逼近各自的素因子</td>
+</tr>
+</tbody></table>
+<p><strong>私钥链路（2 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>no_n_d_leak</code></td>
+<td>n 完全没给，只有两组 e、d、c</td>
+</tr>
+<tr>
+<td><code>blind_sig_brute</code></td>
+<td>盲签名，小盲因子枚举</td>
+</tr>
+</tbody></table>
+<p><strong>格攻击链路（6 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>m_high</code></td>
+<td>明文高位已知</td>
+</tr>
+<tr>
+<td><code>sage_small_roots</code></td>
+<td>交给 SageMath 的 small_roots 兜底</td>
+</tr>
+<tr>
+<td><code>partial_p</code></td>
+<td>p 的部分比特泄漏</td>
+</tr>
+<tr>
+<td><code>franklin_reiter</code></td>
+<td>两条相关消息的线性关系</td>
+</tr>
+<tr>
+<td><code>stereotyped</code></td>
+<td>明文前缀固定</td>
+</tr>
+<tr>
+<td><code>partial_pq_bits</code></td>
+<td>p 的高位配 q 的低位</td>
+</tr>
+</tbody></table>
+<p><strong>链式链路（1 个）</strong></p>
+<table>
+<thead>
+<tr>
+<th>插件</th>
+<th>负责的题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>multistage_pipeline</code></td>
+<td>一份文件里好几段赋值，逐段消元</td>
+</tr>
+</tbody></table>
+<h2><span id="项目规模">项目规模</span></h2><ul>
+<li>76 个插件，分成基础、分解、指数、多密钥、泄露、私钥、格攻击、链式几条链路</li>
+<li>逐篇读过 96 篇 CTF² 题解、100 篇公众号 RSA 专辑、16 个 GitHub 写题仓库</li>
+</ul>
+<h2><span id="定价与获取方式">定价与获取方式</span></h2><blockquote>
+<p><strong>RSAOneShot · CTF RSA一把梭</strong></p>
+<ul>
+<li><strong>【价格】</strong> ￥1（收这 1 元纯粹想回一点鲸鱼劵的血。让模型把几百篇题解逐篇读一遍，把每道题的参数落到本地文件里实跑，又动用浏览器MCP遍历CTF2等题库信息确实挺烧╥﹏╥）</li>
+<li><strong>【授权方式】</strong> 无授权机制</li>
+<li><strong>【售后与更新】</strong> 版本更新：保持迭代推送；反馈优化渠道：微信群聊</li>
+<li><strong>【占位：购买入口】</strong> 👉 白帽集市搜索「RSAOneShot」，或直接扫描下方二维码</li>
+</ul>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig6.png" alt="RSAOneShot 配图 6"></p>
+</blockquote>
+<h2><span id="参考来源">参考来源</span></h2><h3><span id="题型总结与题解站">题型总结与题解站</span></h3><table>
+<thead>
+<tr>
+<th>条目&#x2F;说明</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FreeBuf《CTF 中 RSA 题型解题思路及技巧》</td>
+<td><code>https://www.freebuf.com/articles/web/287854.html</code></td>
+</tr>
+<tr>
+<td>ruanx《CTF RSA 题解集》</td>
+<td><code>https://www.ruanx.net/rsa-solutions/</code></td>
+</tr>
+<tr>
+<td>Ramoor《RSA 题型汇总》</td>
+<td><code>https://ramoor.github.io/2025/04/07/RSA题型汇总/</code></td>
+</tr>
+<tr>
+<td>Luino《RSA 题型总结》</td>
+<td><code>https://luiino.github.io/2022/11/26/RSA题型总结/</code></td>
+</tr>
+<tr>
+<td>mi1n9《RSA 题型收集》</td>
+<td><code>https://mi1n9.github.io/2024/10/25/RSA题型收集/</code></td>
+</tr>
+<tr>
+<td>shawroot 的 RSA 分类归档</td>
+<td><code>https://shawroot.hatenablog.com/archive/category/rsa</code></td>
+</tr>
+<tr>
+<td>CSDN《RSA 常见题型》</td>
+<td><code>https://blog.csdn.net/qq_45894840/article/details/135104152</code></td>
+</tr>
+<tr>
+<td>微信公众号「RSA 专辑」</td>
+<td><code>https://mp.weixin.qq.com/mp/appmsgalbum?action=getalbum&amp;__biz=MzI1MDIyNzk5NQ==&amp;album_id=4375048091062763535</code></td>
+</tr>
+</tbody></table>
+<h3><span id="zhile-的逐篇题解">zhile 的逐篇题解</span></h3><table>
+<thead>
+<tr>
+<th>条目&#x2F;说明</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>multi-P-in-N</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/multi-P-in-N</code></td>
+</tr>
+<tr>
+<td>easy-to-get-phi</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/easy-to-get-phi</code></td>
+</tr>
+<tr>
+<td>RSA-small-e</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/RSA-small-e</code></td>
+</tr>
+<tr>
+<td>RSA-common-factor-multi-n-c</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/RSA-common-factor-multi-n-c</code></td>
+</tr>
+<tr>
+<td>RSA-read-enc-or-bin</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/RSA-read-enc-or-bin</code></td>
+</tr>
+<tr>
+<td>RSA 中 e 和 phi_n 不互素</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/RSA%E4%B8%ADe%E5%92%8Cphi_n%E4%B8%8D%E4%BA%92%E7%B4%A0</code></td>
+</tr>
+<tr>
+<td>RSA-multi-n-c-with-small-e</td>
+<td><code>https://zhile.in/blog/CTF/CRYPTO/RSA-multi-n-c-with-small-e</code></td>
+</tr>
+</tbody></table>
+<h3><span id="题解仓库">题解仓库</span></h3><table>
+<thead>
+<tr>
+<th>条目&#x2F;说明</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Team-Shakti&#x2F;CTF-Write-ups</td>
+<td><code>https://github.com/Team-Shakti/CTF-Write-ups</code></td>
+</tr>
+<tr>
+<td>Hans774882968&#x2F;rsa-hw</td>
+<td><code>https://github.com/Hans774882968/rsa-hw</code></td>
+</tr>
+<tr>
+<td>kur0mi&#x2F;CTF-RSA</td>
+<td><code>https://github.com/kur0mi/CTF-RSA</code></td>
+</tr>
+<tr>
+<td>findneo&#x2F;RSA-ATTACK</td>
+<td><code>https://github.com/findneo/RSA-ATTACK</code></td>
+</tr>
+<tr>
+<td>2740908911&#x2F;CTFRSAtools</td>
+<td><code>https://github.com/2740908911/CTFRSAtools</code></td>
+</tr>
+<tr>
+<td>Mr-Aur0ra&#x2F;RSA</td>
+<td><code>https://github.com/Mr-Aur0ra/RSA</code></td>
+</tr>
+<tr>
+<td>sspsec&#x2F;CTF-RSA-Script</td>
+<td><code>https://github.com/sspsec/CTF-RSA-Script</code></td>
+</tr>
+<tr>
+<td>diogoaj&#x2F;ctf-writeups</td>
+<td><code>https://github.com/diogoaj/ctf-writeups</code></td>
+</tr>
+<tr>
+<td>tyd2000&#x2F;CTFwriteUp</td>
+<td><code>https://github.com/tyd2000/CTFwriteUp</code></td>
+</tr>
+<tr>
+<td>p4-team&#x2F;ctf</td>
+<td><code>https://github.com/p4-team/ctf</code></td>
+</tr>
+</tbody></table>
+<h3><span id="羊城杯与-gkctf-的原始题解">羊城杯与 GKCTF 的原始题解</span></h3><table>
+<thead>
+<tr>
+<th>条目&#x2F;说明</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2020 年羊城杯 Crypto 的 RRRRRRRSA</td>
+<td><code>http://www.1o1o.xyz/CSDN/2020%E5%B9%B4%E7%BE%8A%E5%9F%8E%E6%9D%AFCrypto%E7%9A%84RRRRRRRSA_%E6%B2%90%E4%B8%80%20%C2%B7%20%E6%9E%97%E7%9A%84%E5%8D%9A%E5%AE%A2.pdf</code></td>
+</tr>
+<tr>
+<td>lazzaro《RSA 题型笔记，N1&#x2F;N2 逼近 q1&#x2F;q2》</td>
+<td><code>https://lazzzaro.github.io/2020/05/06/crypto-RSA/index.html</code></td>
+</tr>
+<tr>
+<td>jrhu0048《维纳攻击总结，含羊城杯原题数据》</td>
+<td><code>https://jrhu0048.github.io/2024/02/11/ctf/wei-na-gong-ji-zong-jie/</code></td>
+</tr>
+<tr>
+<td>ZimaBlue《GKCTF2021 RRRRsa》</td>
+<td><code>https://bebettercoder.github.io/2022/03/31/GKCTF2021-RRRRsa/</code></td>
+</tr>
+<tr>
+<td>shshss64《GKCTF 2021 RRRRsa 题面与消元过程》</td>
+<td><code>https://blog.csdn.net/shshss64/article/details/127544688</code></td>
+</tr>
+</tbody></table>
+<h3><span id="题库与合集">题库与合集</span></h3><table>
+<thead>
+<tr>
+<th>条目&#x2F;说明</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>风二西 RSA 合集</td>
+<td><code>https://gitee.com/fengerxi/rsa_f2x</code></td>
+</tr>
+<tr>
+<td>CTF² 解题思路中心</td>
+<td><code>https://ctf2.dasctf.com</code></td>
+</tr>
+<tr>
+<td>RsaCtfTool 攻击清单与 8gwifi RSA CTF Generator 的题型分级（作为对照，未直接引用代码）</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h3><span id="算法与理论">算法与理论</span></h3><table>
+<thead>
+<tr>
+<th>条目&#x2F;说明</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Boneh《Twenty Years of Attacks on the RSA Cryptosystem》</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Soreat_u《Intended Solution to Crypto Problems in NCTF 2019》</td>
+<td>—</td>
+</tr>
+<tr>
+<td>奇安信《有限域上的高次开根 AMM 算法在 RSA 上的应用》</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h2><span id="彩蛋">彩蛋</span></h2><p>这款程序的设计其实本身是为了我的校赛准备的，校赛为了切合蓝桥杯的规则，所以校赛要求拒绝使用任何AI辅助完成（古法还在发力）。所以我就和大肥鱼连夜赶工（大肥鱼：你礼貌吗？），终于在开赛前夕完成了若干的 RSA 题目验证（验收撒花）</p>
+<p>然后，开赛后就给我泼了桶冷水…说好的一把梭呢？原题如下：</p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig7.png" alt="RSAOneShot 配图 7"></p>
+<p>这里考察的是RSA低指数加密广播攻击，当n很大时考虑e的低指数情况，用sympy库里的中国剩余定理crt(c,n)方法直接求出m的e次，最后开方得到m</p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig8.png" alt="RSAOneShot 配图 8"></p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig9.png" alt="RSAOneShot 配图 9"></p>
+<p>最后也是在校赛结束后第一时间把这道题整理为插件加入了（呜呜，最后还是被学长们拷打了，勉强卡在了蓝桥的省赛公费入围名单上。期待和大师傅们在赛场的相遇~）</p>
+<p><img src="/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/rsaoneshot_images/fig10.png" alt="RSAOneShot 配图 10"></p>
+
+    </div>
+    <footer class="article-footer">
+        <a class="article-category-link" href="/categories/%E5%85%B6%E4%BB%96/" title="其他" data-aos="zoom-in">其他</a>
+
+        <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item" data-aos="zoom-in"><a class="article-tag-list-link" href="/tags/Development/" rel="tag" title="Development">Development</a></li></ul>
+
+    </footer>
+  </div>
+    <nav id="article-nav" aria-label="Article navigation" data-aos="fade-up">
+    <div class="article-nav-link-wrap right">
+        <img data-src="https://cdn.8845.top/p/pc/20260706_093320_fafb39528672.webp" data-sizes="auto" alt="FirmAudit2：模型运行时、上下文折叠与全流程自动化设计" class="lazyload">
+      <a href="/2026/12/30/FirmAudit2%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%BF%90%E8%A1%8C%E6%97%B6%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E6%8A%98%E5%8F%A0%E4%B8%8E%E5%85%A8%E6%B5%81%E7%A8%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E8%AE%BE%E8%AE%A1/" aria-label="后一篇: FirmAudit2：模型运行时、上下文折叠与全流程自动化设计"  title="后一篇: FirmAudit2：模型运行时、上下文折叠与全流程自动化设计"></a>
+      <div class="article-nav-caption">后一篇</div>
+      <h3 class="article-nav-title">
+          FirmAudit2：模型运行时、上下文折叠与全流程自动化设计
+      </h3>
+    </div>
+  </nav>
+
+</article>
+
+  <section id="comments" data-aos="fade-up">
+    <div class="comment-header">
+        
+      <h2 class="comment-title">说些什么吧！</h2>
+      <div class="comment-selector">
+        <div class="comment-selector-wrap">
+            <div class="selector-item" data-selector="gitalk">
+              <span>gitalk</span>
+            </div>
+        </div>
+      </div>
+    </div>
+    <div class="comment-content">
+          <div class="comment gitalk-comment" data-aos="fade-up"
+            id="gitalk-comment">
+          </div>
+    </div>
+  </section>
+
+</section>
+        </div>
+        <footer id="footer" aria-label="Site footer">
+  <div style="width: 100%; overflow: hidden">
+    <div class="footer-line"></div>
+  </div>
+  <div id="footer-info">
+    <div>
+      <span class="icon-copyright"></span>
+        2026
+        <span class="footer-info-sep "></span>
+      JiuZero
+    </div>
+      <div>
+        基于&nbsp;<a href="https://hexo.io/" rel="noopener nofollow noreferrer" target="_blank">Hexo</a>&nbsp;
+        Theme.<a href="https://github.com/D-Sketon/hexo-theme-reimu" rel="noopener nofollow noreferrer" target="_blank">Reimu</a>
+      </div>
+      <div>
+        <span class="icon-brush"></span>
+        43.3k
+        &nbsp;|&nbsp;
+        <span class="icon-coffee"></span>
+        04:15
+      </div>
+      <div>
+        <span class="icon-eye"></span>
+        <span id="busuanzi_container_site_pv">总访问量&nbsp;<span id="busuanzi_value_site_pv"></span></span>
+        &nbsp;|&nbsp;
+        <span class="icon-user"></span>
+        <span id="busuanzi_container_site_uv">总访客量&nbsp;<span id="busuanzi_value_site_uv"></span></span>
+      </div>
+  </div>
+</footer>
+
+          <div class="sidebar-top">
+            <div class="sidebar-top-taichi rotate"></div>
+            <div class="arrow-up"></div>
+          </div>
+        <div id="mask" class="hide"></div>
+      </div>
+      <nav id="mobile-nav" aria-label="Mobile navigation">
+  <div class="sidebar-wrap">
+        <div class="sidebar-toc-sidebar"><h3 class="toc-title">文章目录</h3>
+<div class="sidebar-toc-wrapper toc-div-class" >
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">1.</span> <span class="toc-text">用优先级调度替代题型判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">2.</span> <span class="toc-text">未知整数的语义推断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">3.</span> <span class="toc-text">执行结果表与假命中识别</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">4.</span> <span class="toc-text">缺少 flag 头时的中断策略</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">5.</span> <span class="toc-text">插件外置与文件级扩展</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">6.</span> <span class="toc-text">76 个插件能力边界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">7.</span> <span class="toc-text">项目规模</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">8.</span> <span class="toc-text">定价与获取方式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">9.</span> <span class="toc-text">参考来源</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.1.</span> <span class="toc-text">题型总结与题解站</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.2.</span> <span class="toc-text">zhile 的逐篇题解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.3.</span> <span class="toc-text">题解仓库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.4.</span> <span class="toc-text">羊城杯与 GKCTF 的原始题解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.5.</span> <span class="toc-text">题库与合集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link"><span class="toc-number">9.6.</span> <span class="toc-text">算法与理论</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-number">10.</span> <span class="toc-text">彩蛋</span></a></li></ol>
+</div>
+</div>
+        <div class="sidebar-common-sidebar hidden"><div class="sidebar-author">
+  <img data-src="/avatar/avatar.webp" data-sizes="auto" alt="JiuZero" class="lazyload">
+  <div class="sidebar-author-name">JiuZero</div>
+  <div class="sidebar-description">东风夜放花千树，更吹落、星如雨。</div>
+</div>
+<div class="sidebar-state">
+  <div class="sidebar-state-article">
+    <div>文章</div>
+    <div class="sidebar-state-number">89</div>
+  </div>
+  <div class="sidebar-state-category">
+    <div>分类</div>
+    <div class="sidebar-state-number">3</div>
+  </div>
+  <div class="sidebar-state-tag">
+    <div>标签</div>
+    <div class="sidebar-state-number">11</div>
+  </div>
+</div>
+<div class="sidebar-social" >
+    <div class="icon-email sidebar-social-icon">
+      <a href=mailto:1703417187@qq.com itemprop="url" target="_blank" aria-label="email" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-github sidebar-social-icon">
+      <a href=https://github.com/JiuZero itemprop="url" target="_blank" aria-label="github" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-bilibili sidebar-social-icon">
+      <a href=https://space.bilibili.com/1308423507 itemprop="url" target="_blank" aria-label="bilibili" rel="noopener nofollow noreferrer"></a>
+    </div>
+    <div class="icon-qq sidebar-social-icon">
+      <a href=https://qm.qq.com/q/RIxC8AQxCE itemprop="url" target="_blank" aria-label="qq" rel="noopener nofollow noreferrer"></a>
+    </div>
+</div>
+<div class="sidebar-menu">
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/" aria-label="首页"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf015;
+          </div>
+        <div class="sidebar-menu-link">首页</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/archives" aria-label="归档"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf187;
+          </div>
+        <div class="sidebar-menu-link">归档</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/about" aria-label="关于"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf007;
+          </div>
+        <div class="sidebar-menu-link">关于</div>
+      </div>
+      <div class="sidebar-menu-link-wrap">
+        <a class="sidebar-menu-link-dummy" href="/friend" aria-label="友链"></a>
+          <div class="sidebar-menu-icon icon ">
+                &#xf500;
+          </div>
+        <div class="sidebar-menu-link">友链</div>
+      </div>
+</div>
+</div>
+  </div>
+      <div class="sidebar-btn-wrapper">
+        <div class="sidebar-toc-btn current"></div>
+        <div class="sidebar-common-btn"></div>
+      </div>
+</nav>
+
+    </div>
+      <div class="site-search">
+        <div class="reimu-popup popup">
+          <div class="reimu-search">
+            <div class="reimu-search-input-icon"></div>
+            <div id="reimu-search-input"></div>
+            <div class="popup-btn-close"></div>
+          </div>
+          <div class="reimu-results">
+            <div id="reimu-stats"></div>
+            <div id="reimu-hits"></div>
+            <div id="reimu-pagination" class="reimu-pagination"></div>
+          </div>
+          <img class="reimu-bg" src="/images/reimu.png" loading="lazy" decoding="async" fetchpriority="low"/>
+        </div>
+      </div>
+    
+<script src="https://npm.webcache.cn/lazysizes@5.3.2/lazysizes.min.js" integrity="sha384-3gT&#x2F;vsepWkfz&#x2F;ff7PpWNUeMzeWoH3cDhm&#x2F;A8jM7ouoAK0&#x2F;fP&#x2F;9bcHHR5kHq2nf+e" crossorigin="anonymous"></script>
+
+
+<script src="https://npm.webcache.cn/clipboard@2.0.11/dist/clipboard.min.js" integrity="sha384-J08i8An&#x2F;QeARD9ExYpvphB8BsyOj3Gh2TSh1aLINKO3L0cMSH2dN3E22zFoXEi0Q" crossorigin="anonymous"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  
+<script src="/js/aos.js"></script>
+
+  <script>
+    var aosInit = () => {
+      AOS.init({
+        duration: 1000,
+        easing: "ease",
+        once: true,
+        offset: 50,
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', aosInit);
+    } else {
+      aosInit();
+    }
+  </script>
+
+
+<script src="/js/pjax_script.js" data-pjax></script>
+
+
+  
+<script src="/js/generator_search.js" defer></script>
+
+
+
+  <script>
+    var setupFirework = () => {
+      if (!false || !window.matchMedia('(max-width: 768px)').matches) {
+        window.firework && window.firework(JSON.parse('{"excludeElements":["a","button"],"particles":[{"shape":"circle","move":["emit"],"easing":"easeOutExpo","colors":["var(--red-1)","var(--red-2)","var(--red-3)","var(--red-4)"],"number":20,"duration":[1200,1800],"shapeOptions":{"radius":[16,32],"alpha":[0.3,0.5]}},{"shape":"circle","move":["diffuse"],"easing":"easeOutExpo","colors":["var(--red-0)"],"number":1,"duration":[1200,1800],"shapeOptions":{"radius":20,"alpha":[0.2,0.5],"lineWidth":6}}]}'));
+      }
+    }
+  </script>
+  
+<script src="https://npm.webcache.cn/mouse-firework@0.2.0/dist/index.umd.js" integrity="sha384-qi9WggRt19tv8Vc7pCHW3ulMNLwrn515zaLEWZjl1px07vz8+pUoWX8n1rgq282T" crossorigin="anonymous" onload="setupFirework()" defer></script>
+
+
+
+
+
+  
+<script src="https://npm.webcache.cn/quicklink@3.0.1/dist/quicklink.umd.js" integrity="sha384-caMDqvgav&#x2F;HWdEYQU1QRRHMLleigpL1YHAG0m371DhzfL8rRzUyOb+bEHtwlmYjD" crossorigin="anonymous"></script>
+
+  <script data-pjax>
+    window.quicklink?.listen({
+      timeout: 3000,
+      priority: true,
+      ignores: []
+    });
+  </script>
+
+<div id="lazy-script">
+  <div>
+      
+      
+      <script data-pjax>
+        window.REIMU_POST = {
+          author: "JiuZero",
+          title: "RSAOneShot：致力于 CTF RSA 盲跑一把梭的插件化设计（文末抽奖）",
+          url: "https://jiuzero.github.io/2026/12/30/RSAOneShot%EF%BC%9A%E8%87%B4%E5%8A%9B%E4%BA%8E%20CTF%20RSA%20%E7%9B%B2%E8%B7%91%E4%B8%80%E6%8A%8A%E6%A2%AD%E7%9A%84%E6%8F%92%E4%BB%B6%E5%8C%96%E8%AE%BE%E8%AE%A1%EF%BC%88%E6%96%87%E6%9C%AB%E6%8A%BD%E5%A5%96%EF%BC%89/",
+          excerpt: "",
+          description: "",
+          stripContent: "众所周知，CTF 需要的是效率与能力的兼顾，而 RSA 又是知识的积累与经验的积累，那有没有办法把经验与知识沉淀下来作为一套代码？ 其实RSA一把梭工具并非没有前者，只是获取工具的前置工具过于“苛刻”（某一把梭程序完整版居然要40大洋？） 其实更主要的原因是它这款程序的设计并没有插件化设计，不具备自拓展完善能力。作为一个追求高度自定义化、期望由用户决定工具能力上限的开发者，这无疑对我是一种打击。 于是在我一套“鲸鱼劵”的投喂下，RSAOneShot 就诞生了：一套插件化的面向CTF萌新的RSA类",
+          date: "Wed Dec 30 2026 17:00:00 GMT+0800",
+          updated: "Wed Dec 30 2026 17:21:24 GMT+0800",
+          cover: "https://cdn.8845.top/p/pc/20260706_093320_9c72d40e1a00.webp",
+        };
+      </script>
+        
+<script src="/js/insert_highlight.js" data-pjax></script>
+
+      
+<script src="/js/tabs.js" data-pjax defer></script>
+
+      <script type="module" data-pjax>
+        (async () => {
+          const PhotoSwipeLightbox = (await safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe-lightbox.esm.min.js", "sha384-DiL6M/gG+wmTxmCRZyD1zee6lIhawn5TGvED0FOh7fXcN9B0aZ9dexSF/N6lrZi/")).default;
+          const initPswp = (gallery, children) => {
+            if (_$$(`${gallery} ${children}`).length > 0) {
+              new PhotoSwipeLightbox({
+                gallery,
+                children,
+                pswpModule: () => safeImport("https://npm.webcache.cn/photoswipe@5.4.4/dist/photoswipe.esm.min.js", "sha384-WkkO3GCmgkC3VQWpaV8DqhKJqpzpF9JoByxDmnV8+oTJ7m3DfYEWX1fu1scuS4+s")
+              }).init();
+            }
+          }
+          const pswp = () => {
+            initPswp('.article-entry', 'a.article-gallery-item');
+            initPswp('.article-gallery', 'a.article-gallery-item');
+          }
+          pswp();
+        })();
+      </script>
+        
+
+<script data-pjax>
+  var loadScript = (src, integrity) => {
+    const script = document.createElement('script');
+    script.src = src;
+    if (integrity) script.integrity = integrity;
+    script.crossOrigin = 'anonymous';
+    return script;
+  };
+
+  var commentConfigKeys = ["gitalk"];
+  var commentConfig = {
+    gitalk: {
+      enable: true,
+      load: () => {
+        const container = document.querySelector('.gitalk-comment');
+        if (!container) return;
+        container.style.display = 'block';
+
+        const script = loadScript(
+          'https://npm.webcache.cn/gitalk@1.8.0/dist/gitalk.min.js',
+          'sha384-kspnZUWBoSWwoJHa0hBCXYbHGbhvU/lcEH5O8eVbSDhbPwsiVUTp/aGX/z/5EuMA'
+        );
+
+        script.onload = () => {
+            initGitalk();
+        }
+        document.head.appendChild(script);
+
+        function initGitalk() {
+          var gitalkId = location.pathname;
+          var gitalk = new Gitalk({
+            clientID: 'Ov23liKvGhx1da2qgEDL',
+            clientSecret: '67ac978699f8e6cbcad70bca3e05b47ee7042f41',
+            repo: 'jiuzero.github.io',
+            owner: 'jiuzero',
+            admin: ["jiuzero"],
+            id: gitalkId,
+            distractionFreeMode: false,
+            language: document.documentElement.lang || 'en',
+          })
+          gitalk.render('gitalk-comment');
+        }
+      }
+    },
+  }
+  commentConfig.enable = commentConfigKeys.some(key => commentConfig[key].enable);
+
+  var defaultComment = '';
+  if (commentConfig.enable) {
+    // 1. 首先检查localStorage中是否有保存的评论类型
+    var savedCommentType = localStorage.getItem('commentType');
+    
+    // 2. 如果localStorage中有值且对应的评论系统可用，就使用它
+    if (savedCommentType) {
+      if (commentConfig[savedCommentType]?.enable) {
+        defaultComment = savedCommentType;
+      }
+    }
+    
+    // 3. 如果localStorage无效，检查配置的默认评论系统
+    if (!defaultComment) {
+      var configDefault = 'waline';
+      if (commentConfig[configDefault]?.enable) {
+        defaultComment = configDefault;
+      }
+    }
+    
+    // 4. 如果前两项都无效，按指定顺序找到第一个可用的评论系统
+    if (!defaultComment) {
+      defaultComment = commentConfigKeys.find(sys => commentConfig[sys].enable) || '';
+    }
+  }
+  function loadComments() {
+    if (!commentConfig.enable) return;
+    const loadedComments = {
+      valine: false,
+      waline: false,
+      twikoo: false,
+      gitalk: false,
+      giscus: false,
+      utterances: false,
+      beaudar: false,
+      disqus: false,
+    };
+
+    // 隐藏所有评论容器
+    const hideAllComments = () => {
+      const commentContainers = document.querySelectorAll('.comment');
+      commentContainers.forEach(container => {
+        container.style.display = 'none';
+      });
+    };
+
+    // 按需加载评论系统
+    const loadCommentSystem = (type) => {
+      if (loadedComments[type]) {
+        // 如果已加载，只需显示对应容器
+        document.querySelector(`.${type}-comment`).style.display = 'block';
+        return;
+      }
+
+      // 根据类型加载对应的脚本
+      commentConfig[type]?.load();
+      loadedComments[type] = true;
+    };
+
+    // 评论组件选择器
+    const changeActiveCommentItems = (item) => {
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let i = 0; i < commentItems.length; i++) {
+        commentItems[i].classList.remove('active');
+      }
+      item.classList.add('active');
+
+      // 获取要加载的评论系统类型
+      const commentType = item.getAttribute('data-selector');
+
+      // 隐藏所有评论系统
+      hideAllComments();
+
+      // 加载选中的评论系统
+      loadCommentSystem(commentType);
+    };
+
+    const commentInit = () => {
+      // 评论组件选择器点击事件
+      const commentItems = document.querySelectorAll('.selector-item');
+      for (let item of commentItems) {
+        item.addEventListener('click', () => {
+          // 保存选择器状态
+          const commentType = item.getAttribute('data-selector');
+          window.localStorage.setItem('commentType', commentType);
+          // 切换选中状态
+          changeActiveCommentItems(item);
+        });
+      }
+
+      // 检查是否需要加载默认评论系统
+      if (defaultComment) {
+        const defaultSelectorItem = document.querySelector(`[data-selector="${defaultComment}"]`);
+        if (!defaultSelectorItem) return;
+        defaultSelectorItem.style.display = 'block';
+        defaultSelectorItem.classList.add('active');
+        loadCommentSystem(defaultComment);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', commentInit);
+    } else {
+      commentInit();
+    }
+  };
+  loadComments();
+</script>
+
+  </div>
+</div>
+
+
+  <script>
+    console.log(String.raw`%c 
+ ______     ______     __     __    __     __  __    
+/\  == \   /\  ___\   /\ \   /\ "-./  \   /\ \/\ \   
+\ \  __<   \ \  __\   \ \ \  \ \ \-./\ \  \ \ \_\ \  
+ \ \_\ \_\  \ \_____\  \ \_\  \ \_\ \ \_\  \ \_____\ 
+  \/_/ /_/   \/_____/   \/_/   \/_/  \/_/   \/_____/ 
+                                                  
+`,'color: #ff5252;')
+    console.log('%c Theme.Reimu v' + '1.12.5' + ' %c https://github.com/D-Sketon/hexo-theme-reimu ', 'color: white; background: #ff5252; padding:5px 0;', 'padding:4px;border:1px solid #ff5252;')
+  </script>
+  
+
+<script data-pjax>
+  var updateTime = _$('#post-update-time')?.innerHTML;
+
+  if (updateTime) {
+    const update = new Date(updateTime);
+    const now = new Date();
+    const diff = now - update;
+    const days = diff / 86400000;
+    const { daysAgo, message: template } = window.REIMU_CONFIG.outdate;
+    if (days >= daysAgo) {
+      let message = `This article was last updated on ${updateTime}. Please note that the content may no longer be applicable.`;
+      if (typeof template === 'string') {
+        message = template.replace(/{time}/, updateTime);
+      } else if (typeof template === 'object') {
+        const lang = document.documentElement.lang;
+        const messageKey = Object.keys(template).find(key => key.toLowerCase() === lang.toLowerCase());
+        if (messageKey && template[messageKey]) {
+          message = template[messageKey].replace(/{time}/, updateTime);
+        }
+      }
+      const blockquote = _$('#outdate-blockquote');
+      if (blockquote) {
+        blockquote.querySelectorAll('p')[1].innerText = message;
+        blockquote.style.display = 'flow-root';
+      }
+    }
+  }
+</script>
+
+  
+<script src="https://npm.webcache.cn/busuanzi@2.3.0/bsz.pure.mini.js" integrity="sha384-0M75wtSkhjIInv4coYlaJU83+OypaRCIq2SukQVQX04eGTCBXJDuWAbJet56id+S" crossorigin="anonymous" async></script>
+
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (let registration of registrations) {
+        registration.unregister();
+      }
+    });
+  }
+</script>
+
+
+
+
+      <script src="/js/hbe-image-fix.js" defer></script>
+  <script src="/live2dw/lib/L2Dwidget.min.js?094cbace49a39548bed64abff5988b05"></script><script>L2Dwidget.init({"pluginRootPath":"live2dw/","pluginJsPath":"lib/","pluginModelPath":"assets/","tagMode":false,"debug":false,"model":{"jsonPath":"/live2dw/assets/wanko.model.json"},"display":{"position":"right","width":150,"height":300},"mobile":{"show":true},"log":false});</script></body>
+  </html>
